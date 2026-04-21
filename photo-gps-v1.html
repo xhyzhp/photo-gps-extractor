@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>照片坐标提取 - 管理系统</title>
+    <style>
+        :root {
+            font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            font-weight: 400;
+            color-scheme: light dark;
+            color: rgba(255, 255, 255, 0.87);
+            background-color: #242424;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            place-items: center;
+            min-width: 320px;
+            min-height: 100vh;
+        }
+
+        #root {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .App {
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3.2em;
+            line-height: 1.1;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            border-radius: 8px;
+            border: 1px solid #646cff;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            background-color: #1a1a1a;
+        }
+
+        button {
+            border-radius: 8px;
+            border: 1px solid transparent;
+            padding: 0.6em 1.2em;
+            font-size: 1em;
+            font-weight: 500;
+            font-family: inherit;
+            background-color: #1a1a1a;
+            color: white;
+            cursor: pointer;
+            transition: border-color 0.25s;
+            margin: 0.5rem;
+        }
+
+        button:hover {
+            border-color: #646cff;
+        }
+
+        button:focus,
+        button:focus-visible {
+            outline: 4px auto -webkit-focus-ring-color;
+        }
+
+        input[type="file"] {
+            margin: 1rem 0;
+        }
+
+        .coordinates-list {
+            margin-top: 1rem;
+            text-align: left;
+        }
+
+        .coordinate-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #333;
+        }
+
+        .map-container {
+            width: 100%;
+            height: 500px;
+            margin: 1rem 0;
+            border: 1px solid #646cff;
+            border-radius: 8px;
+        }
+
+        .alert {
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 8px;
+        }
+
+        .alert.success {
+            background-color: #4caf50;
+            color: white;
+        }
+
+        .alert.error {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .alert.warning {
+            background-color: #ff9800;
+            color: white;
+        }
+
+        .alert.info {
+            background-color: #2196f3;
+            color: white;
+        }
+
+        .auth-form {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 2rem;
+            border: 1px solid #646cff;
+            border-radius: 8px;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 0.8rem;
+            margin: 0.5rem 0;
+            border: 1px solid #646cff;
+            border-radius: 4px;
+            background-color: #333;
+            color: white;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background-color: #1a1a1a;
+            border-radius: 8px;
+        }
+
+        .username {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .history-item {
+            padding: 1rem;
+            border: 1px solid #333;
+            border-radius: 8px;
+            margin: 0.5rem 0;
+            background-color: #1a1a1a;
+        }
+
+        .history-item:hover {
+            border-color: #646cff;
+        }
+
+        .file-list {
+            margin: 1rem 0;
+            text-align: left;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem;
+            border-bottom: 1px solid #333;
+        }
+
+        .photo-card {
+            border: 1px solid #ddd;
+            padding: 1rem;
+            border-radius: 4px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            #root {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .user-info {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+
+            .map-container {
+                height: 400px;
+            }
+        }
+
+        /* 暗黑模式 */
+        @media (prefers-color-scheme: light) {
+            :root {
+                color: #213547;
+                background-color: #ffffff;
+            }
+
+            .card {
+                background-color: #f9f9f9;
+                border-color: #ccc;
+            }
+
+            button {
+                background-color: #f9f9f9;
+                color: #213547;
+            }
+
+            .user-info,
+            .history-item {
+                background-color: #f9f9f9;
+            }
+
+            .photo-card {
+                border-color: #ccc;
+            }
+        }
+    </style>
+    <!-- 引入依赖库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exif-js/2.3.0/exif.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+</head>
+<body>
+    <div id="root">
+        <div class="App">
+            <h1>照片坐标提取</h1>
+            
+            <!-- 登录/注册界面 -->
+            <div id="auth-section">
+                <div class="auth-form">
+                    <h2>登录</h2>
+                    <input type="text" id="login-username" placeholder="用户名" />
+                    <input type="password" id="login-password" placeholder="密码" />
+                    <button onclick="login()">登录</button>
+                    <p style="margin-top: 1rem;">还没有账户？ <a href="#" onclick="showRegister()">注册</a></p>
+                </div>
+            </div>
+            
+            <!-- 注册界面 -->
+            <div id="register-section" style="display: none;">
+                <div class="auth-form">
+                    <h2>注册</h2>
+                    <input type="text" id="register-username" placeholder="用户名" />
+                    <input type="password" id="register-password" placeholder="密码" />
+                    <button onclick="register()">注册</button>
+                    <p style="margin-top: 1rem;">已有账户？ <a href="#" onclick="showLogin()">登录</a></p>
+                </div>
+            </div>
+            
+            <!-- 主界面 -->
+            <div id="main-section" style="display: none;">
+                <div class="user-info">
+                    <div>
+                        <span class="username" id="username-display"></span>
+                        <small style="display: block; color: #999;" id="registration-date"></small>
+                    </div>
+                    <div>
+                        <button onclick="showHistory()">查看历史</button>
+                        <button onclick="logout()" style="background-color: #dc3545;">退出登录</button>
+                    </div>
+                </div>
+                
+                <!-- 提示信息 -->
+                <div id="alert" class="alert" style="display: none;"></div>
+                
+                <!-- 照片上传 -->
+                <div class="card">
+                    <h2>上传照片</h2>
+                    <input type="file" multiple accept="image/*" onchange="handleFileUpload(event)" />
+                    <div id="file-list" class="file-list" style="display: none;">
+                        <h3>已上传文件</h3>
+                    </div>
+                    <button id="extract-btn" onclick="extractCoordinates()">提取坐标</button>
+                </div>
+                
+                <!-- 坐标信息 -->
+                <div id="coordinates-section" class="card" style="display: none;">
+                    <h2>坐标信息</h2>
+                    <div id="coordinates-list" class="coordinates-list"></div>
+                    <div style="margin-top: 1rem;">
+                        <button onclick="exportToExcel()">导出Excel</button>
+                        <button onclick="exportToKMZ()">导出KMZ</button>
+                    </div>
+                </div>
+                
+                <!-- 地图显示 -->
+                <div id="map-section" style="display: none;">
+                    <div id="map" class="map-container"></div>
+                </div>
+                
+                <!-- 历史记录 -->
+                <div id="history-section" style="display: none;">
+                    <h2>历史记录</h2>
+                    <button onclick="clearHistory()" style="background-color: #dc3545;">清空历史</button>
+                    <div id="history-list" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let selectedFiles = [];
+        let coordinates = [];
+        let currentUser = null;
+        let map = null;
+        
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查是否已登录
+            checkLoginStatus();
+        });
+        
+        // 检查登录状态
+        function checkLoginStatus() {
+            const userJson = sessionStorage.getItem('currentUser');
+            if (userJson) {
+                currentUser = JSON.parse(userJson);
+                showMainSection();
+            } else {
+                showAuthSection();
+            }
+        }
+        
+        // 显示登录界面
+        function showAuthSection() {
+            document.getElementById('auth-section').style.display = 'block';
+            document.getElementById('register-section').style.display = 'none';
+            document.getElementById('main-section').style.display = 'none';
+        }
+        
+        // 显示注册界面
+        function showRegister() {
+            document.getElementById('auth-section').style.display = 'none';
+            document.getElementById('register-section').style.display = 'block';
+        }
+        
+        // 显示登录界面
+        function showLogin() {
+            document.getElementById('auth-section').style.display = 'block';
+            document.getElementById('register-section').style.display = 'none';
+        }
+        
+        // 显示主界面
+        function showMainSection() {
+            document.getElementById('auth-section').style.display = 'none';
+            document.getElementById('register-section').style.display = 'none';
+            document.getElementById('main-section').style.display = 'block';
+            
+            // 更新用户信息
+            document.getElementById('username-display').textContent = `欢迎, ${currentUser.username}`;
+            document.getElementById('registration-date').textContent = `注册时间: ${new Date(currentUser.createdAt).toLocaleDateString()}`;
+        }
+        
+        // 登录
+        function login() {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+            
+            if (!username || !password) {
+                showAlert('warning', '请输入用户名和密码');
+                return;
+            }
+            
+            // 从localStorage获取用户数据
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.username === username);
+            
+            if (!user) {
+                showAlert('error', '用户名或密码错误');
+                return;
+            }
+            
+            // 验证密码
+            const decryptedPassword = CryptoJS.AES.decrypt(user.password, 'photo-gps-key').toString(CryptoJS.enc.Utf8);
+            if (password !== decryptedPassword) {
+                showAlert('error', '用户名或密码错误');
+                return;
+            }
+            
+            // 保存当前用户到sessionStorage
+            currentUser = user;
+            sessionStorage.setItem('currentUser', JSON.stringify(user));
+            showMainSection();
+            showAlert('success', '登录成功');
+        }
+        
+        // 注册
+        function register() {
+            const username = document.getElementById('register-username').value;
+            const password = document.getElementById('register-password').value;
+            
+            if (!username || !password) {
+                showAlert('warning', '请输入用户名和密码');
+                return;
+            }
+            
+            // 从localStorage获取用户数据
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            // 检查用户名是否已存在
+            if (users.some(u => u.username === username)) {
+                showAlert('error', '用户名已存在');
+                return;
+            }
+            
+            // 加密密码
+            const encryptedPassword = CryptoJS.AES.encrypt(password, 'photo-gps-key').toString();
+            
+            // 创建新用户
+            const newUser = {
+                id: Date.now().toString(),
+                username: username,
+                password: encryptedPassword,
+                role: 'user', // 默认角色
+                createdAt: Date.now()
+            };
+            
+            // 保存新用户
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            // 自动登录
+            currentUser = newUser;
+            sessionStorage.setItem('currentUser', JSON.stringify(newUser));
+            showMainSection();
+            showAlert('success', '注册成功');
+        }
+        
+        // 退出登录
+        function logout() {
+            sessionStorage.removeItem('currentUser');
+            currentUser = null;
+            showAuthSection();
+            showAlert('info', '已退出登录');
+        }
+        
+        // 处理文件上传
+        function handleFileUpload(event) {
+            selectedFiles = Array.from(event.target.files);
+            
+            if (selectedFiles.length > 0) {
+                const fileList = document.getElementById('file-list');
+                fileList.style.display = 'block';
+                fileList.innerHTML = '<h3>已上传文件</h3>';
+                
+                selectedFiles.forEach(file => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                        <span>${file.name}</span>
+                        <span>${(file.size / 1024).toFixed(2)} KB</span>
+                    `;
+                    fileList.appendChild(fileItem);
+                });
+            }
+        }
+        
+        // 提取坐标
+        function extractCoordinates() {
+            if (selectedFiles.length === 0) return;
+            
+            const extractBtn = document.getElementById('extract-btn');
+            extractBtn.disabled = true;
+            extractBtn.textContent = '处理中...';
+            
+            coordinates = [];
+            let processed = 0;
+            
+            selectedFiles.forEach(file => {
+                EXIF.getData(file, function() {
+                    const lat = EXIF.getTag(this, 'GPSLatitude');
+                    const latRef = EXIF.getTag(this, 'GPSLatitudeRef');
+                    const lng = EXIF.getTag(this, 'GPSLongitude');
+                    const lngRef = EXIF.getTag(this, 'GPSLongitudeRef');
+                    
+                    if (lat && lng) {
+                        const latitude = convertGPSCoordinate(lat, latRef);
+                        const longitude = convertGPSCoordinate(lng, lngRef);
+                        
+                        // 读取文件数据
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            coordinates.push({
+                                id: Date.now().toString() + Math.random().toString(36).substr(2),
+                                filename: file.name,
+                                latitude: latitude,
+                                longitude: longitude,
+                                data: e.target.result, // 保存照片数据
+                                notes: '' // 备注
+                            });
+                            
+                            processed++;
+                            checkProcessingComplete();
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        processed++;
+                        checkProcessingComplete();
+                    }
+                });
+            });
+            
+            function checkProcessingComplete() {
+                if (processed === selectedFiles.length) {
+                    extractBtn.disabled = false;
+                    extractBtn.textContent = '提取坐标';
+                    
+                    if (coordinates.length > 0) {
+                        showAlert('success', `成功提取 ${coordinates.length} 张照片的坐标信息`);
+                        showCoordinates();
+                        showMap();
+                        addHistoryRecord('提取坐标', { 
+                            fileCount: selectedFiles.length, 
+                            successCount: coordinates.length,
+                            coordinates: coordinates // 保存详细坐标数据
+                        });
+                    } else {
+                        showAlert('warning', '没有从照片中提取到坐标信息，请确保照片包含 GPS 数据');
+                    }
+                }
+            }
+        }
+        
+        // 转换GPS坐标
+        function convertGPSCoordinate(coordinate, ref) {
+            const degrees = coordinate[0];
+            const minutes = coordinate[1];
+            const seconds = coordinate[2];
+            
+            let decimal = degrees + (minutes / 60) + (seconds / 3600);
+            if (ref === 'S' || ref === 'W') {
+                decimal = -decimal;
+            }
+            return decimal.toFixed(6);
+        }
+        
+        // 显示坐标信息
+        function showCoordinates() {
+            const coordinatesSection = document.getElementById('coordinates-section');
+            const coordinatesList = document.getElementById('coordinates-list');
+            
+            coordinatesSection.style.display = 'block';
+            coordinatesList.innerHTML = '';
+            
+            coordinates.forEach(coord => {
+                const coordItem = document.createElement('div');
+                coordItem.className = 'coordinate-item';
+                coordItem.innerHTML = `
+                    <strong>${coord.filename}</strong>
+                    <div>纬度: ${coord.latitude}</div>
+                    <div>经度: ${coord.longitude}</div>
+                `;
+                coordinatesList.appendChild(coordItem);
+            });
+        }
+        
+        // 显示地图
+        function showMap() {
+            const mapSection = document.getElementById('map-section');
+            mapSection.style.display = 'block';
+            
+            // 初始化地图
+            if (!map) {
+                map = L.map('map').setView([39.9042, 116.4074], 10);
+                
+                // 添加卫星地图图层
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+                }).addTo(map);
+            }
+            
+            // 清除现有标记
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker) {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            // 添加标记
+            coordinates.forEach(coord => {
+                const marker = L.marker([parseFloat(coord.latitude), parseFloat(coord.longitude)]).addTo(map);
+                marker.bindPopup(`
+                    <strong>${coord.filename}</strong><br>
+                    纬度: ${coord.latitude}<br>
+                    经度: ${coord.longitude}
+                `);
+            });
+            
+            // 调整地图视图以包含所有标记
+            if (coordinates.length > 0) {
+                const bounds = L.latLngBounds(coordinates.map(coord => [parseFloat(coord.latitude), parseFloat(coord.longitude)]));
+                map.fitBounds(bounds, { padding: [20, 20] });
+            }
+        }
+        
+        // 导出为Excel
+        function exportToExcel() {
+            if (coordinates.length === 0) {
+                showAlert('warning', '没有坐标数据可导出');
+                return;
+            }
+            
+            const exportData = coordinates.map(coord => ({
+                文件名: coord.filename,
+                纬度: coord.latitude,
+                经度: coord.longitude
+            }));
+            
+            const worksheet = XLSX.utils.json_to_sheet(exportData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, '坐标信息');
+            
+            const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            saveAs(blob, `坐标信息_${new Date().toISOString().split('T')[0]}.xlsx`);
+            
+            showAlert('success', 'Excel文件已导出');
+            addHistoryRecord('导出Excel', { fileCount: coordinates.length });
+        }
+        
+        // 导出为KMZ
+        function exportToKMZ() {
+            if (coordinates.length === 0) {
+                showAlert('warning', '没有坐标数据可导出');
+                return;
+            }
+            
+            // 生成KMZ文件
+            try {
+                const zip = new JSZip();
+                
+                // 生成KML
+                let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>照片坐标</name>
+`;
+                
+                coordinates.forEach((coord, index) => {
+                    kml += `    <Placemark>
+      <name>${coord.filename}</name>
+      <description>
+        <![CDATA[
+          <p>纬度: ${coord.latitude}</p>
+          <p>经度: ${coord.longitude}</p>
+          <img src="images/${encodeURIComponent(coord.filename)}" style="max-width: 300px;">
+        ]]>
+      </description>
+      <Style>
+        <IconStyle>
+          <Icon>
+            <href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href>
+          </Icon>
+        </IconStyle>
+      </Style>
+      <Point>
+        <coordinates>${coord.longitude},${coord.latitude},0</coordinates>
+      </Point>
+    </Placemark>
+`;
+                });
+                
+                kml += `  </Document>
+</kml>`;
+                zip.file('doc.kml', kml);
+                
+                // 添加图片
+                const imagesFolder = zip.folder('images');
+                const filePromises = coordinates.map(photo => {
+                    return new Promise((resolve, reject) => {
+                        // 从DataURL转换为ArrayBuffer
+                        const base64Data = photo.data.split(',')[1];
+                        const binaryString = atob(base64Data);
+                        const length = binaryString.length;
+                        const arrayBuffer = new ArrayBuffer(length);
+                        const uint8Array = new Uint8Array(arrayBuffer);
+                        for (let i = 0; i < length; i++) {
+                            uint8Array[i] = binaryString.charCodeAt(i);
+                        }
+                        imagesFolder.file(photo.filename, arrayBuffer);
+                        resolve();
+                    });
+                });
+                
+                Promise.all(filePromises).then(() => {
+                    zip.generateAsync({ 
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 6 }
+                    }).then(function(content) {
+                        saveAs(content, `轨迹_${new Date().toISOString().split('T')[0]}.kmz`);
+                        showAlert('success', 'KMZ文件已导出');
+                        addHistoryRecord('导出KMZ', { fileCount: coordinates.length });
+                    });
+                });
+            } catch (error) {
+                console.error('生成KMZ失败:', error);
+                showAlert('error', '生成KMZ失败，请重试');
+            }
+        }
+        
+        // 添加历史记录
+        function addHistoryRecord(action, details) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            history.unshift({
+                id: Date.now().toString() + Math.random().toString(36).substr(2),
+                action: action,
+                details: details,
+                timestamp: Date.now()
+            });
+            localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(history));
+        }
+        
+        // 显示历史记录
+        function showHistory() {
+            const historySection = document.getElementById('history-section');
+            const historyList = document.getElementById('history-list');
+            
+            if (historySection.style.display === 'none') {
+                historySection.style.display = 'block';
+                
+                // 加载历史记录
+                const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+                
+                historyList.innerHTML = `
+                    <div style="margin-bottom: 1rem; text-align: center;">
+                        <button onclick="selectAllHistory()">全选</button>
+                        <button onclick="deselectAllHistory()">取消全选</button>
+                        <button onclick="deleteSelectedHistory()" style="background-color: #f44336;">删除选中</button>
+                        <button onclick="exportSelectedHistory()">导出选中</button>
+                        <button onclick="mergeExportHistory()">合并导出</button>
+                        <button onclick="exportNotes()">导出备注</button>
+                    </div>
+                `;
+                
+                if (history.length > 0) {
+                    history.forEach(record => {
+                        const historyItem = document.createElement('div');
+                        historyItem.className = 'history-item';
+                        
+                        // 检查是否包含坐标数据
+                        const hasCoordinates = record.details && record.details.coordinates && record.details.coordinates.length > 0;
+                        
+                        let content = `
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <div style="flex: 1;">
+                                    <input type="checkbox" class="history-checkbox" data-id="${record.id}" style="margin-right: 10px;">
+                                    <strong>${record.name || record.action}</strong>
+                                    <div style="font-size: 0.8rem; color: #666;">${new Date(record.timestamp).toLocaleString()}</div>
+                        `;
+                        
+                        if (hasCoordinates) {
+                            content += `
+                                    <div style="font-size: 0.7rem; color: #999; margin-top: 5px;">包含 ${record.details.coordinates.length} 张照片</div>
+                                    <button onclick="viewPhotos('${record.id}')" style="font-size: 0.7rem; padding: 2px 8px; margin-top: 5px;">查看照片</button>
+                            `;
+                        } else {
+                            content += `
+                                    <div style="font-size: 0.7rem; color: #999;">${JSON.stringify(record.details)}</div>
+                            `;
+                        }
+                        
+                        content += `
+                                </div>
+                                <div>
+                                    <button onclick="renameHistory('${record.id}')" style="font-size: 0.7rem; padding: 2px 8px; margin-right: 5px;">重命名</button>
+                                    <button onclick="deleteHistory('${record.id}')" style="font-size: 0.7rem; padding: 2px 8px; background-color: #f44336;">删除</button>
+                                </div>
+                            </div>
+                        `;
+                        
+                        historyItem.innerHTML = content;
+                        historyList.appendChild(historyItem);
+                    });
+                } else {
+                    historyList.innerHTML += '<div style="text-align: center; color: #999;">暂无历史记录</div>';
+                }
+            } else {
+                historySection.style.display = 'none';
+            }
+        }
+        
+        // 全选历史记录
+        function selectAllHistory() {
+            const checkboxes = document.querySelectorAll('.history-checkbox');
+            checkboxes.forEach(checkbox => checkbox.checked = true);
+        }
+        
+        // 取消全选历史记录
+        function deselectAllHistory() {
+            const checkboxes = document.querySelectorAll('.history-checkbox');
+            checkboxes.forEach(checkbox => checkbox.checked = false);
+        }
+        
+        // 删除选中的历史记录
+        function deleteSelectedHistory() {
+            const checkboxes = document.querySelectorAll('.history-checkbox:checked');
+            if (checkboxes.length === 0) {
+                showAlert('warning', '请先选择要删除的历史记录');
+                return;
+            }
+            
+            if (!confirm(`确定要删除 ${checkboxes.length} 条历史记录吗？`)) {
+                return;
+            }
+            
+            const selectedIds = Array.from(checkboxes).map(checkbox => checkbox.dataset.id);
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const filteredHistory = history.filter(record => !selectedIds.includes(record.id));
+            localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(filteredHistory));
+            
+            showAlert('success', `已删除 ${checkboxes.length} 条历史记录`);
+            showHistory(); // 刷新历史记录
+        }
+        
+        // 导出选中的历史记录
+        function exportSelectedHistory() {
+            const checkboxes = document.querySelectorAll('.history-checkbox:checked');
+            if (checkboxes.length === 0) {
+                showAlert('warning', '请先选择要导出的历史记录');
+                return;
+            }
+            
+            const selectedIds = Array.from(checkboxes).map(checkbox => checkbox.dataset.id);
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const selectedRecords = history.filter(record => selectedIds.includes(record.id));
+            
+            if (selectedRecords.length === 0) {
+                showAlert('warning', '未找到选中的历史记录');
+                return;
+            }
+            
+            // 创建格式选择模态框
+            const modal = document.createElement('div');
+            modal.id = 'export-modal';
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.7);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            `;
+            
+            modal.innerHTML = `
+                <div style="background-color: white; border-radius: 8px; padding: 2rem; max-width: 400px; text-align: center;">
+                    <h3>选择导出格式</h3>
+                    <p style="margin: 1rem 0; color: #666;">已选择 ${selectedRecords.length} 条记录</p>
+                    <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem;">
+                        <button id="export-excel-btn" style="padding: 0.8rem 1.5rem; background-color: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem;">导出Excel</button>
+                        <button id="export-kmz-btn" style="padding: 0.8rem 1.5rem; background-color: #2196F3; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1rem;">导出KMZ</button>
+                    </div>
+                    <button id="export-cancel-btn" style="margin-top: 1rem; padding: 0.5rem 1rem; background-color: #999; color: white; border: none; border-radius: 4px; cursor: pointer;">取消</button>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            // 绑定事件
+            document.getElementById('export-cancel-btn').onclick = () => modal.remove();
+            modal.onclick = (e) => {
+                if (e.target === modal) modal.remove();
+            };
+            
+            // Excel导出
+            document.getElementById('export-excel-btn').onclick = () => {
+                modal.remove();
+                exportSelectedToExcel(selectedRecords);
+            };
+            
+            // KMZ导出
+            document.getElementById('export-kmz-btn').onclick = () => {
+                modal.remove();
+                exportSelectedToKMZ(selectedRecords);
+            };
+        }
+
+        // 导出选中记录为Excel
+        function exportSelectedToExcel(selectedRecords) {
+            try {
+                // 收集所有照片数据
+                let photoData = [];
+                selectedRecords.forEach(record => {
+                    if (record.details && record.details.coordinates) {
+                        record.details.coordinates.forEach(photo => {
+                            photoData.push({
+                                历史记录: record.name || record.action,
+                                照片名称: photo.filename || photo.safeFilename,
+                                纬度: photo.latitude,
+                                经度: photo.longitude,
+                                备注: photo.notes || '',
+                                时间: new Date(record.timestamp).toLocaleString()
+                            });
+                        });
+                    }
+                });
+                
+                if (photoData.length === 0) {
+                    // 如果没有照片数据，导出基本信息
+                    const exportData = selectedRecords.map(record => ({
+                        名称: record.name || record.action,
+                        操作: record.action,
+                        时间: new Date(record.timestamp).toLocaleString(),
+                        照片数量: record.details && record.details.coordinates ? record.details.coordinates.length : 0
+                    }));
+                    
+                    const worksheet = XLSX.utils.json_to_sheet(exportData);
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, '历史记录');
+                    
+                    const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    saveAs(blob, `历史记录_${new Date().toISOString().split('T')[0]}.xlsx`);
+                    showAlert('success', `已导出 ${selectedRecords.length} 条历史记录`);
+                } else {
+                    // 导出照片详情
+                    const worksheet = XLSX.utils.json_to_sheet(photoData);
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, '照片详情');
+                    
+                    const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                    saveAs(blob, `照片详情_${new Date().toISOString().split('T')[0]}.xlsx`);
+                    showAlert('success', `已导出 ${photoData.length} 张照片详情`);
+                }
+            } catch (error) {
+                console.error('Excel导出失败:', error);
+                showAlert('error', 'Excel导出失败，请重试');
+            }
+        }
+
+        // 导出选中记录为KMZ
+        function exportSelectedToKMZ(selectedRecords) {
+            try {
+                // 收集所有有坐标的照片
+                let allCoordinates = [];
+                selectedRecords.forEach(record => {
+                    if (record.details && record.details.coordinates) {
+                        record.details.coordinates.forEach(photo => {
+                            if (photo.latitude && photo.longitude) {
+                                allCoordinates.push({
+                                    ...photo,
+                                    recordName: record.name || record.action
+                                });
+                            }
+                        });
+                    }
+                });
+                
+                if (allCoordinates.length === 0) {
+                    showAlert('warning', '选中的记录中没有可导出的坐标数据');
+                    return;
+                }
+                
+                const zip = new JSZip();
+                
+                // 为每个照片生成唯一的文件名，确保扩展名正确
+                const photoFiles = allCoordinates.map(photo => {
+                    let filename = photo.filename || photo.safeFilename || 'photo.jpg';
+                    if (!filename.includes('.')) {
+                        filename += '.jpg';
+                    }
+                    return { ...photo, safeFilename: filename };
+                });
+                
+                // 生成KML
+                let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>合并历史记录</name>
+`;
+                photoFiles.forEach((coord, index) => {
+                    const displayName = coord.filename || coord.safeFilename || `位置 ${index + 1}`;
+                    kml += `    <Placemark>
+      <name>${displayName}</name>
+      <description>
+        <![CDATA[
+          <p>历史记录: ${coord.recordName}</p>
+          <p>纬度: ${coord.latitude}</p>
+          <p>经度: ${coord.longitude}</p>
+          ${coord.notes ? `<p>备注: ${coord.notes}</p>` : ''}
+          <img src="images/${encodeURIComponent(coord.safeFilename)}" style="max-width: 300px;">
+        ]]>
+      </description>
+      <Style>
+        <IconStyle>
+          <Icon>
+            <href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href>
+          </Icon>
+        </IconStyle>
+      </Style>
+      <Point>
+        <coordinates>${coord.longitude},${coord.latitude},0</coordinates>
+      </Point>
+    </Placemark>
+`;
+                });
+                kml += `  </Document>
+</kml>`;
+                
+                zip.file('doc.kml', kml);
+                
+                // 添加图片
+                const imagesFolder = zip.folder('images');
+                const filePromises = photoFiles.map(photo => {
+                    return new Promise((resolve, reject) => {
+                        try {
+                            if (!photo.data) {
+                                resolve();
+                                return;
+                            }
+                            const base64Data = photo.data.split(',')[1];
+                            const binaryString = atob(base64Data);
+                            const length = binaryString.length;
+                            const arrayBuffer = new ArrayBuffer(length);
+                            const uint8Array = new Uint8Array(arrayBuffer);
+                            for (let i = 0; i < length; i++) {
+                                uint8Array[i] = binaryString.charCodeAt(i);
+                            }
+                            imagesFolder.file(photo.safeFilename, arrayBuffer);
+                            resolve();
+                        } catch (error) {
+                            console.error('处理图片失败:', error);
+                            resolve(); // 不阻塞其他图片
+                        }
+                    });
+                });
+                
+                Promise.all(filePromises).then(() => {
+                    zip.generateAsync({ 
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 6 }
+                    }).then(function(content) {
+                        saveAs(content, `合并轨迹_${new Date().toISOString().split('T')[0]}.kmz`);
+                        showAlert('success', `已导出 ${photoFiles.length} 张照片轨迹`);
+                    }).catch(error => {
+                        console.error('生成ZIP失败:', error);
+                        showAlert('error', 'KMZ导出失败，请重试');
+                    });
+                }).catch(error => {
+                    console.error('处理图片失败:', error);
+                    showAlert('error', 'KMZ导出失败，请重试');
+                });
+            } catch (error) {
+                console.error('KMZ导出失败:', error);
+                showAlert('error', 'KMZ导出失败，请重试');
+            }
+        }
+        
+        // 合并导出历史记录
+        function mergeExportHistory() {
+            const checkboxes = document.querySelectorAll('.history-checkbox:checked');
+            if (checkboxes.length === 0) {
+                showAlert('warning', '请先选择要合并导出的历史记录');
+                return;
+            }
+            
+            const selectedIds = Array.from(checkboxes).map(checkbox => checkbox.dataset.id);
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const selectedRecords = history.filter(record => selectedIds.includes(record.id));
+            
+            // 收集所有坐标数据
+            let allCoordinates = [];
+            selectedRecords.forEach(record => {
+                if (record.details && record.details.coordinates) {
+                    allCoordinates = allCoordinates.concat(record.details.coordinates);
+                }
+            });
+            
+            if (allCoordinates.length === 0) {
+                showAlert('warning', '选中的历史记录中没有坐标数据');
+                return;
+            }
+            
+            // 生成KMZ文件
+            try {
+                const zip = new JSZip();
+                const kmlContent = generateMergedKML(allCoordinates);
+                zip.file('doc.kml', kmlContent);
+                
+                // 添加图片
+                const imagesFolder = zip.folder('images');
+                const filePromises = allCoordinates.map(photo => {
+                    return new Promise((resolve, reject) => {
+                        // 从DataURL转换为ArrayBuffer
+                        const base64Data = photo.data.split(',')[1];
+                        const binaryString = atob(base64Data);
+                        const length = binaryString.length;
+                        const arrayBuffer = new ArrayBuffer(length);
+                        const uint8Array = new Uint8Array(arrayBuffer);
+                        for (let i = 0; i < length; i++) {
+                            uint8Array[i] = binaryString.charCodeAt(i);
+                        }
+                        imagesFolder.file(photo.filename, arrayBuffer);
+                        resolve();
+                    });
+                });
+                
+                Promise.all(filePromises).then(() => {
+                    zip.generateAsync({ 
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 6 }
+                    }).then(function(content) {
+                        saveAs(content, `合并轨迹_${new Date().toISOString().split('T')[0]}.kmz`);
+                        showAlert('success', `已导出 ${allCoordinates.length} 张照片轨迹`);
+                    });
+                });
+            } catch (error) {
+                console.error('生成KMZ失败:', error);
+                showAlert('error', '生成轨迹失败，请重试');
+            }
+        }
+        
+        // 生成合并的KML内容
+        function generateMergedKML(coordinates) {
+            let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>合并历史记录</name>
+`;
+
+            coordinates.forEach((coord, index) => {
+                kml += `    <Placemark>
+      <name>${coord.filename || `位置 ${index + 1}`}</name>
+      <description>
+        <![CDATA[
+          <p>纬度: ${coord.latitude}</p>
+          <p>经度: ${coord.longitude}</p>
+          ${coord.notes ? `<p>备注: ${coord.notes}</p>` : ''}
+        ]]>
+      </description>
+      <Style>
+        <IconStyle>
+          <Icon>
+            <href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href>
+          </Icon>
+        </IconStyle>
+      </Style>
+      <Point>
+        <coordinates>${coord.longitude},${coord.latitude},0</coordinates>
+      </Point>
+    </Placemark>
+`;
+            });
+
+            kml += `  </Document>
+</kml>`;
+            return kml;
+        }
+
+        // 查看照片
+        function viewPhotos(historyId) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const record = history.find(r => r.id === historyId);
+            
+            if (record && record.details && record.details.coordinates) {
+                let photosHtml = `
+                    <div style="display: flex; flex-direction: column; height: 600px;">
+                        <div style="padding: 1rem; border-bottom: 1px solid #ddd; background-color: #f9f9f9;">
+                            <h3>照片管理 - ${record.name || record.action}</h3>
+                            <div style="margin-top: 1rem;">
+                                <button onclick="closePhotoView()" style="background-color: #f44336;">关闭</button>
+                                <button onclick="exportNotesFromHistory('${historyId}')">导出备注</button>
+                                <button onclick="regenerateKMZ('${historyId}')">重新生成轨迹</button>
+                            </div>
+                        </div>
+                        <div style="flex: 1; overflow-y: auto; padding: 1rem;">
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem;">
+                `;
+                
+                record.details.coordinates.forEach((photo, index) => {
+                    photosHtml += `
+                        <div class="photo-card" style="border: 1px solid #ddd; padding: 1rem; border-radius: 4px;">
+                            <div style="margin-bottom: 10px;">
+                                <img src="${photo.data}" style="max-width: 100%; max-height: 200px; object-fit: contain;">
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <strong>${photo.filename}</strong>
+                                <div style="font-size: 0.8rem; color: #666;">
+                                    纬度: ${photo.latitude}<br>
+                                    经度: ${photo.longitude}
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 10px;">
+                                <label style="display: block; margin-bottom: 5px;">备注:</label>
+                                <textarea style="width: 100%; height: 80px; padding: 5px;" id="note-${photo.id}">${photo.notes || ''}</textarea>
+                                <button onclick="saveNote('${historyId}', '${photo.id}')" style="margin-top: 5px; font-size: 0.8rem; padding: 2px 8px;">保存备注</button>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px;">
+                                <button onclick="renamePhoto('${historyId}', '${photo.id}')" style="font-size: 0.8rem; padding: 2px 8px;">重命名</button>
+                                <button onclick="deletePhoto('${historyId}', '${photo.id}')" style="font-size: 0.8rem; padding: 2px 8px; background-color: #f44336;">删除</button>
+                                <button onclick="regenerateKMZ('${historyId}')" style="font-size: 0.8rem; padding: 2px 8px; background-color: #4CAF50; width: 100%; margin-top: 5px;">重新生成轨迹</button>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                photosHtml += `
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // 创建模态框
+                const modal = document.createElement('div');
+                modal.id = 'photo-modal';
+                modal.style.cssText = `
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background-color: rgba(0, 0, 0, 0.7);
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    z-index: 1000;
+                `;
+                
+                const modalContent = document.createElement('div');
+                modalContent.style.cssText = `
+                    background-color: white;
+                    border-radius: 8px;
+                    max-width: 90%;
+                    max-height: 90%;
+                    overflow: hidden;
+                    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                `;
+                
+                modalContent.innerHTML = photosHtml;
+                modal.appendChild(modalContent);
+                document.body.appendChild(modal);
+            }
+        }
+
+        // 关闭照片查看
+        function closePhotoView() {
+            const modal = document.getElementById('photo-modal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // 保存备注
+        function saveNote(historyId, photoId) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const record = history.find(r => r.id === historyId);
+            
+            if (record && record.details && record.details.coordinates) {
+                const photo = record.details.coordinates.find(p => p.id === photoId);
+                if (photo) {
+                    const note = document.getElementById(`note-${photo.id}`).value;
+                    photo.notes = note;
+                    localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(history));
+                    showAlert('success', '备注已保存');
+                }
+            }
+        }
+
+        // 重命名照片
+        function renamePhoto(historyId, photoId) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const record = history.find(r => r.id === historyId);
+            
+            if (record && record.details && record.details.coordinates) {
+                const photo = record.details.coordinates.find(p => p.id === photoId);
+                if (photo) {
+                    // 获取原始文件扩展名
+                    const originalExt = photo.filename.split('.').pop().toLowerCase();
+                    const newName = prompt('请输入新的照片名称（请保留文件扩展名）:', photo.filename);
+                    if (newName && newName.trim()) {
+                        let trimmedName = newName.trim();
+                        // 检查是否包含扩展名
+                        const hasExt = trimmedName.includes('.');
+                        if (!hasExt) {
+                            // 如果没有扩展名，自动添加原始扩展名
+                            trimmedName += '.' + originalExt;
+                            showAlert('info', '已自动添加文件扩展名');
+                        }
+                        photo.filename = trimmedName;
+                        localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(history));
+                        // 更新当前显示的照片名称
+                        const photoElements = document.querySelectorAll(`[onclick*="renamePhoto('${historyId}', '${photoId}')"]`);
+                        photoElements.forEach(element => {
+                            const photoCard = element.closest('.photo-card');
+                            if (photoCard) {
+                                const filenameElement = photoCard.querySelector('strong');
+                                if (filenameElement) {
+                                    filenameElement.textContent = trimmedName;
+                                }
+                            }
+                        });
+                        showAlert('success', '照片已重命名');
+                    }
+                }
+            }
+        }
+
+        // 删除照片
+        function deletePhoto(historyId, photoId) {
+            if (confirm('确定要删除这张照片吗？')) {
+                const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+                const record = history.find(r => r.id === historyId);
+                
+                if (record && record.details && record.details.coordinates) {
+                    record.details.coordinates = record.details.coordinates.filter(p => p.id !== photoId);
+                    record.details.successCount = record.details.coordinates.length;
+                    localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(history));
+                    showAlert('success', '照片已删除');
+                    // 重新显示照片
+                    closePhotoView();
+                    viewPhotos(historyId);
+                }
+            }
+        }
+
+        // 导出备注
+        function exportNotes() {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            let notesData = [];
+            
+            history.forEach(record => {
+                if (record.details && record.details.coordinates) {
+                    record.details.coordinates.forEach(photo => {
+                        if (photo.notes) {
+                            notesData.push({
+                                历史记录: record.name || record.action,
+                                照片名称: photo.filename,
+                                纬度: photo.latitude,
+                                经度: photo.longitude,
+                                备注: photo.notes,
+                                时间: new Date(record.timestamp).toLocaleString()
+                            });
+                        }
+                    });
+                }
+            });
+            
+            if (notesData.length === 0) {
+                showAlert('warning', '没有找到备注信息');
+                return;
+            }
+            
+            // 导出为Excel
+            const worksheet = XLSX.utils.json_to_sheet(notesData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, '备注信息');
+            
+            const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            saveAs(blob, `备注信息_${new Date().toISOString().split('T')[0]}.xlsx`);
+            
+            showAlert('success', `已导出 ${notesData.length} 条备注信息`);
+        }
+
+        // 从历史记录导出备注
+        function exportNotesFromHistory(historyId) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const record = history.find(r => r.id === historyId);
+            
+            if (record && record.details && record.details.coordinates) {
+                let notesData = [];
+                
+                record.details.coordinates.forEach(photo => {
+                    notesData.push({
+                        照片名称: photo.filename,
+                        纬度: photo.latitude,
+                        经度: photo.longitude,
+                        备注: photo.notes || '',
+                        时间: new Date(record.timestamp).toLocaleString()
+                    });
+                });
+                
+                // 导出为Excel
+                const worksheet = XLSX.utils.json_to_sheet(notesData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, '备注信息');
+                
+                const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                saveAs(blob, `备注信息_${record.name || record.action}_${new Date().toISOString().split('T')[0]}.xlsx`);
+                
+                showAlert('success', `已导出 ${notesData.length} 条备注信息`);
+            }
+        }
+
+        // 生成包含正确图片引用的KML
+        function generateKMLWithImages(coordinates) {
+            let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>照片轨迹</name>
+`;
+
+            coordinates.forEach((coord, index) => {
+                const displayName = coord.filename || coord.safeFilename || `位置 ${index + 1}`;
+                const imageFilename = coord.safeFilename || coord.filename;
+                kml += `    <Placemark>
+      <name>${displayName}</name>
+      <description>
+        <![CDATA[
+          <p>纬度: ${coord.latitude}</p>
+          <p>经度: ${coord.longitude}</p>
+          ${coord.notes ? `<p>备注: ${coord.notes}</p>` : ''}
+          <img src="images/${encodeURIComponent(imageFilename)}" style="max-width: 300px;">
+        ]]>
+      </description>
+      <Style>
+        <IconStyle>
+          <Icon>
+            <href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href>
+          </Icon>
+        </IconStyle>
+      </Style>
+      <Point>
+        <coordinates>${coord.longitude},${coord.latitude},0</coordinates>
+      </Point>
+    </Placemark>
+`;
+            });
+
+            kml += `  </Document>
+</kml>`;
+            return kml;
+        }
+
+        // 重新生成轨迹
+        function regenerateKMZ(historyId) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const record = history.find(r => r.id === historyId);
+            
+            if (record && record.details && record.details.coordinates) {
+                const coordinates = record.details.coordinates;
+                
+                if (coordinates.length === 0) {
+                    showAlert('warning', '没有坐标数据');
+                    return;
+                }
+                
+                // 生成KMZ文件
+                try {
+                    const zip = new JSZip();
+                    
+                    // 为每个照片生成唯一的文件名，确保扩展名正确
+                    const photoFiles = coordinates.map(photo => {
+                        // 确保文件名包含扩展名
+                        let filename = photo.filename;
+                        if (!filename.includes('.')) {
+                            // 如果没有扩展名，添加默认扩展名
+                            filename += '.jpg';
+                        }
+                        return { ...photo, safeFilename: filename };
+                    });
+                    
+                    const kmlContent = generateKMLWithImages(photoFiles);
+                    zip.file('doc.kml', kmlContent);
+                    
+                    // 添加图片
+                    const imagesFolder = zip.folder('images');
+                    const filePromises = photoFiles.map(photo => {
+                        return new Promise((resolve, reject) => {
+                            try {
+                                // 从DataURL转换为ArrayBuffer
+                                const base64Data = photo.data.split(',')[1];
+                                const binaryString = atob(base64Data);
+                                const length = binaryString.length;
+                                const arrayBuffer = new ArrayBuffer(length);
+                                const uint8Array = new Uint8Array(arrayBuffer);
+                                for (let i = 0; i < length; i++) {
+                                    uint8Array[i] = binaryString.charCodeAt(i);
+                                }
+                                // 使用安全的文件名保存图片
+                                imagesFolder.file(photo.safeFilename, arrayBuffer);
+                                resolve();
+                            } catch (error) {
+                                console.error('处理图片失败:', error);
+                                reject(error);
+                            }
+                        });
+                    });
+                    
+                    Promise.all(filePromises).then(() => {
+                        zip.generateAsync({ 
+                            type: 'blob',
+                            compression: 'DEFLATE',
+                            compressionOptions: { level: 6 }
+                        }).then(function(content) {
+                            saveAs(content, `轨迹_${record.name || record.action}_${new Date().toISOString().split('T')[0]}.kmz`);
+                            showAlert('success', '轨迹已重新生成');
+                        }).catch(error => {
+                            console.error('生成ZIP失败:', error);
+                            showAlert('error', '生成轨迹失败，请重试');
+                        });
+                    }).catch(error => {
+                        console.error('处理图片失败:', error);
+                        showAlert('error', '生成轨迹失败，请重试');
+                    });
+                } catch (error) {
+                    console.error('生成KMZ失败:', error);
+                    showAlert('error', '生成轨迹失败，请重试');
+                }
+            }
+        }
+        
+        // 重命名历史记录
+        function renameHistory(recordId) {
+            const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+            const record = history.find(r => r.id === recordId);
+            
+            if (record) {
+                const newName = prompt('请输入新的记录名称:', record.name || record.action);
+                if (newName && newName.trim()) {
+                    record.name = newName.trim();
+                    localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(history));
+                    showAlert('success', '记录已重命名');
+                    showHistory(); // 刷新历史记录
+                }
+            }
+        }
+        
+        // 删除历史记录
+        function deleteHistory(recordId) {
+            if (confirm('确定要删除这条历史记录吗？')) {
+                const history = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+                const filteredHistory = history.filter(record => record.id !== recordId);
+                localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(filteredHistory));
+                showAlert('success', '历史记录已删除');
+                showHistory(); // 刷新历史记录
+            }
+        }
+        
+        // 清空历史记录
+        function clearHistory() {
+            if (confirm('确定要清空所有历史记录吗？')) {
+                localStorage.removeItem(`history_${currentUser.username}`);
+                showAlert('success', '历史记录已清空');
+                showHistory(); // 刷新历史记录
+            }
+        }
+        
+        // 显示提示
+        function showAlert(type, message) {
+            const alert = document.getElementById('alert');
+            alert.className = `alert ${type}`;
+            alert.textContent = message;
+            alert.style.display = 'block';
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 3000);
+        }
+        
+        // 初始化管理员账户
+        function initAdminAccount() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            // 检查是否已有管理员账户
+            if (!users.some(u => u.username === 'admin')) {
+                // 创建管理员账户
+                const encryptedPassword = CryptoJS.AES.encrypt('admin123', 'photo-gps-key').toString();
+                const adminUser = {
+                    id: 'admin-1',
+                    username: 'admin',
+                    password: encryptedPassword,
+                    role: 'admin',
+                    createdAt: Date.now()
+                };
+                users.push(adminUser);
+                localStorage.setItem('users', JSON.stringify(users));
+                console.log('管理员账户已创建');
+            }
+        }
+        
+        // 初始化管理员账户
+        initAdminAccount();
+    </script>
+</body>
+</html>

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>照片坐标提取 - 管理系统</title>
+    <style>
+        :root {
+            font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            font-weight: 400;
+            color-scheme: light dark;
+            color: rgba(255, 255, 255, 0.87);
+            background-color: #242424;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            place-items: center;
+            min-width: 320px;
+            min-height: 100vh;
+        }
+
+        #root {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .App {
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3.2em;
+            line-height: 1.1;
+            margin-bottom: 2rem;
+        }
+
+        h2 {
+            font-size: 1.8em;
+            margin-bottom: 1rem;
+        }
+
+        h3 {
+            font-size: 1.3em;
+            margin-bottom: 0.8rem;
+        }
+
+        button {
+            border-radius: 8px;
+            border: 1px solid transparent;
+            padding: 0.6em 1.2em;
+            font-size: 1em;
+            font-weight: 500;
+            font-family: inherit;
+            background-color: #1a1a1a;
+            color: white;
+            cursor: pointer;
+            transition: border-color 0.25s;
+            margin: 0.5rem;
+        }
+
+        button:hover {
+            border-color: #646cff;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"] {
+            width: 100%;
+            padding: 0.7rem;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background-color: #444;
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="file"] {
+            margin: 1rem 0;
+            padding: 1rem;
+            border: 2px dashed #666;
+            border-radius: 8px;
+            width: 100%;
+            text-align: center;
+            background-color: #333;
+            cursor: pointer;
+        }
+
+        .card {
+            background-color: #333;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 1rem 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: left;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .error-text {
+            color: #ff6b6b;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+        }
+
+        .success-text {
+            color: #51cf66;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+        }
+
+        .file-list {
+            margin: 1rem 0;
+            text-align: left;
+        }
+
+        .file-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .coordinates-list {
+            margin: 1rem 0;
+            text-align: left;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .coordinate-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #444;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+
+        .alert.warning {
+            background-color: rgba(255, 193, 7, 0.2);
+            border: 1px solid #ffc107;
+            color: #ffc107;
+        }
+
+        .alert.success {
+            background-color: rgba(40, 167, 69, 0.2);
+            border: 1px solid #28a745;
+            color: #28a745;
+        }
+
+        .alert.error {
+            background-color: rgba(220, 53, 69, 0.2);
+            border: 1px solid #dc3545;
+            color: #dc3545;
+        }
+
+        .auth-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 0.8rem;
+            background-color: #444;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            margin: 0;
+            cursor: pointer;
+            transition: background-color 0.25s;
+        }
+
+        .auth-tab.active {
+            background-color: #646cff;
+            color: white;
+        }
+
+        .auth-form {
+            background-color: #333;
+            border-radius: 0 0 8px 8px;
+            padding: 2rem;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background-color: #333;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .user-info .username {
+            font-weight: 600;
+            color: #646cff;
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                color: #213547;
+                background-color: #ffffff;
+            }
+            button {
+                background-color: #f9f9f9;
+                color: #213547;
+            }
+            input[type="file"] {
+                background-color: #f9f9f9;
+                border-color: #ddd;
+            }
+            .card {
+                background-color: #f9f9f9;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            }
+            input[type="text"],
+            input[type="email"],
+            input[type="password"] {
+                background-color: #f9f9f9;
+                border-color: #ddd;
+                color: #213547;
+            }
+            .file-item,
+            .coordinate-item {
+                border-bottom-color: #ddd;
+            }
+            .alert.warning {
+                background-color: rgba(255, 193, 7, 0.1);
+                color: #856404;
+            }
+            .alert.success {
+                background-color: rgba(40, 167, 69, 0.1);
+                color: #155724;
+            }
+            .alert.error {
+                background-color: rgba(220, 53, 69, 0.1);
+                color: #721c24;
+            }
+            .auth-tab {
+                background-color: #e9ecef;
+                color: #213547;
+            }
+            .auth-tab.active {
+                background-color: #646cff;
+                color: white;
+            }
+            .user-info {
+                background-color: #e9ecef;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/exif-js"></script>
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+
+    <script>
+        const { useState, useEffect } = React;
+
+        // 加密密钥
+        const ENCRYPTION_KEY = 'PhotoGpsExtractor2024SecureKey';
+
+        // 密码加密函数
+        const encryptPassword = (password) => {
+            return CryptoJS.AES.encrypt(password, ENCRYPTION_KEY).toString();
+        };
+
+        // 密码验证函数
+        const verifyPassword = (password, encryptedPassword) => {
+            const bytes = CryptoJS.AES.decrypt(encryptedPassword, ENCRYPTION_KEY);
+            const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+            return decrypted === password;
+        };
+
+        // 生成唯一ID
+        const generateId = () => {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        };
+
+        // 初始化管理员账户
+        const initAdminAccount = () => {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            if (!users['admin']) {
+                users['admin'] = {
+                    username: 'admin',
+                    email: 'admin@example.com',
+                    password: encryptPassword('admin123'),
+                    createdAt: new Date().toISOString(),
+                    role: 'admin'
+                };
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+        };
+
+        // 初始化管理员账户
+        initAdminAccount();
+
+        // App 组件
+        function App() {
+            const [currentUser, setCurrentUser] = useState(null);
+
+            useEffect(() => {
+                const session = sessionStorage.getItem('currentUser');
+                if (session) {
+                    setCurrentUser(JSON.parse(session));
+                }
+            }, []);
+
+            const handleLogin = (user) => {
+                setCurrentUser(user);
+                sessionStorage.setItem('currentUser', JSON.stringify(user));
+            };
+
+            const handleLogout = () => {
+                setCurrentUser(null);
+                sessionStorage.removeItem('currentUser');
+            };
+
+            if (!currentUser) {
+                return React.createElement(AuthPage, { onLogin: handleLogin });
+            }
+
+            return React.createElement(MainApp, { 
+                currentUser: currentUser, 
+                onLogout: handleLogout
+            });
+        }
+
+        // 认证页面组件
+        function AuthPage({ onLogin }) {
+            const [isLogin, setIsLogin] = useState(true);
+            const [formData, setFormData] = useState({
+                username: '',
+                email: '',
+                password: '',
+                confirmPassword: ''
+            });
+            const [errors, setErrors] = useState({});
+            const [successMessage, setSuccessMessage] = useState('');
+
+            const validateUsername = (username) => {
+                if (!username) return '用户名不能为空';
+                if (username.length < 3) return '用户名至少3个字符';
+                if (username.length > 20) return '用户名最多20个字符';
+                if (!/^[a-zA-Z0-9_]+$/.test(username)) return '用户名只能包含字母、数字和下划线';
+                return '';
+            };
+
+            const validateEmail = (email) => {
+                if (!email) return '邮箱不能为空';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '请输入有效的邮箱地址';
+                return '';
+            };
+
+            const validatePassword = (password) => {
+                if (!password) return '密码不能为空';
+                if (password.length < 6) return '密码至少6个字符';
+                if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return '密码必须包含字母和数字';
+                return '';
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setErrors({});
+                setSuccessMessage('');
+
+                const usernameError = validateUsername(formData.username);
+                if (usernameError) {
+                    setErrors({ username: usernameError });
+                    return;
+                }
+
+                if (!isLogin) {
+                    const emailError = validateEmail(formData.email);
+                    if (emailError) {
+                        setErrors({ email: emailError });
+                        return;
+                    }
+                }
+
+                const passwordError = validatePassword(formData.password);
+                if (passwordError) {
+                    setErrors({ password: passwordError });
+                    return;
+                }
+
+                if (!isLogin && formData.password !== formData.confirmPassword) {
+                    setErrors({ confirmPassword: '两次输入的密码不一致' });
+                    return;
+                }
+
+                if (isLogin) {
+                    const users = JSON.parse(localStorage.getItem('users') || '{}');
+                    const user = users[formData.username];
+                    
+                    if (!user) {
+                        setErrors({ general: '用户名不存在' });
+                        return;
+                    }
+
+                    if (!verifyPassword(formData.password, user.password)) {
+                        setErrors({ general: '密码错误' });
+                        return;
+                    }
+
+                    onLogin({ 
+                        username: user.username, 
+                        email: user.email, 
+                        createdAt: user.createdAt,
+                        role: user.role || 'user'
+                    });
+                } else {
+                    const users = JSON.parse(localStorage.getItem('users') || '{}');
+                    
+                    if (users[formData.username]) {
+                        setErrors({ username: '用户名已存在' });
+                        return;
+                    }
+
+                    const emailExists = Object.values(users).some(u => u.email === formData.email);
+                    if (emailExists) {
+                        setErrors({ email: '该邮箱已被注册' });
+                        return;
+                    }
+
+                    const newUser = {
+                        username: formData.username,
+                        email: formData.email,
+                        password: encryptPassword(formData.password),
+                        createdAt: new Date().toISOString(),
+                        role: 'user'
+                    };
+
+                    users[formData.username] = newUser;
+                    localStorage.setItem('users', JSON.stringify(users));
+
+                    setSuccessMessage('注册成功！请登录');
+                    setIsLogin(true);
+                    setFormData({ username: formData.username, email: '', password: '', confirmPassword: '' });
+                }
+            };
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({ ...prev, [name]: value }));
+                setErrors(prev => ({ ...prev, [name]: '' }));
+            };
+
+            return React.createElement('div', { className: 'App' },
+                React.createElement('h1', null, '照片坐标提取'),
+                
+                React.createElement('div', { className: 'auth-container' },
+                    React.createElement('div', { className: 'auth-tabs' },
+                        React.createElement('button', {
+                            className: `auth-tab ${isLogin ? 'active' : ''}`,
+                            onClick: () => { setIsLogin(true); setErrors({}); setSuccessMessage(''); }
+                        }, '登录'),
+                        React.createElement('button', {
+                            className: `auth-tab ${!isLogin ? 'active' : ''}`,
+                            onClick: () => { setIsLogin(false); setErrors({}); setSuccessMessage(''); }
+                        }, '注册')
+                    ),
+
+                    React.createElement('form', { className: 'auth-form', onSubmit: handleSubmit },
+                        errors.general && React.createElement('div', { className: 'alert error' }, errors.general),
+                        successMessage && React.createElement('div', { className: 'alert success' }, successMessage),
+
+                        React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '用户名'),
+                            React.createElement('input', {
+                                type: 'text',
+                                name: 'username',
+                                value: formData.username,
+                                onChange: handleChange,
+                                placeholder: '请输入用户名'
+                            }),
+                            errors.username && React.createElement('span', { className: 'error-text' }, errors.username)
+                        ),
+
+                        !isLogin && React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '邮箱'),
+                            React.createElement('input', {
+                                type: 'email',
+                                name: 'email',
+                                value: formData.email,
+                                onChange: handleChange,
+                                placeholder: '请输入邮箱'
+                            }),
+                            errors.email && React.createElement('span', { className: 'error-text' }, errors.email)
+                        ),
+
+                        React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '密码'),
+                            React.createElement('input', {
+                                type: 'password',
+                                name: 'password',
+                                value: formData.password,
+                                onChange: handleChange,
+                                placeholder: '请输入密码'
+                            }),
+                            errors.password && React.createElement('span', { className: 'error-text' }, errors.password)
+                        ),
+
+                        !isLogin && React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '确认密码'),
+                            React.createElement('input', {
+                                type: 'password',
+                                name: 'confirmPassword',
+                                value: formData.confirmPassword,
+                                onChange: handleChange,
+                                placeholder: '请再次输入密码'
+                            }),
+                            errors.confirmPassword && React.createElement('span', { className: 'error-text' }, errors.confirmPassword)
+                        ),
+
+                        React.createElement('button', { type: 'submit', style: { width: '100%', marginTop: '1rem' } },
+                            isLogin ? '登录' : '注册'
+                        )
+                    )
+                )
+            );
+        }
+
+        // 主应用组件
+        function MainApp({ currentUser, onLogout }) {
+            const [files, setFiles] = useState([]);
+            const [coordinates, setCoordinates] = useState([]);
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [alert, setAlert] = useState({ type: '', message: '' });
+
+            // 处理文件上传
+            const handleFileUpload = (e) => {
+                const uploadedFiles = Array.from(e.target.files);
+                setFiles(uploadedFiles);
+                setAlert({ type: '', message: '' });
+            };
+
+            // 解析 EXIF 数据
+            const parseExifData = () => {
+                if (files.length === 0) return;
+
+                setIsProcessing(true);
+                const newCoordinates = [];
+
+                files.forEach((file, index) => {
+                    EXIF.getData(file, function() {
+                        const lat = EXIF.getTag(this, 'GPSLatitude');
+                        const latRef = EXIF.getTag(this, 'GPSLatitudeRef');
+                        const lng = EXIF.getTag(this, 'GPSLongitude');
+                        const lngRef = EXIF.getTag(this, 'GPSLongitudeRef');
+
+                        if (lat && lng) {
+                            const latitude = convertGPSCoordinate(lat, latRef);
+                            const longitude = convertGPSCoordinate(lng, lngRef);
+                            
+                            newCoordinates.push({
+                                id: index,
+                                filename: file.name,
+                                latitude,
+                                longitude,
+                                timestamp: new Date().toISOString()
+                            });
+                        }
+
+                        // 当所有文件都处理完成
+                        if (index === files.length - 1) {
+                            setCoordinates(newCoordinates);
+                            setIsProcessing(false);
+                            if (newCoordinates.length > 0) {
+                                setAlert({ 
+                                    type: 'success', 
+                                    message: `成功提取 ${newCoordinates.length} 张照片的坐标信息` 
+                                });
+                            } else {
+                                setAlert({ 
+                                    type: 'warning', 
+                                    message: '没有从照片中提取到坐标信息，请确保照片包含 GPS 数据' 
+                                });
+                            }
+                        }
+                    });
+                });
+            };
+
+            // 转换 GPS 坐标格式
+            const convertGPSCoordinate = (coords, ref) => {
+                const [degrees, minutes, seconds] = coords;
+                let decimal = degrees + (minutes / 60) + (seconds / 3600);
+                if (ref === 'S' || ref === 'W') {
+                    decimal = -decimal;
+                }
+                return decimal.toFixed(6);
+            };
+
+            // 生成 Excel 文件
+            const generateExcel = () => {
+                if (coordinates.length === 0) return;
+
+                const worksheet = XLSX.utils.json_to_sheet(coordinates);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, '照片坐标');
+                
+                const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                saveAs(blob, '照片坐标.xlsx');
+            };
+
+            return React.createElement('div', { className: 'App' },
+                React.createElement('h1', null, '照片坐标提取'),
+                
+                React.createElement('div', { className: 'user-info' },
+                    React.createElement('div', null,
+                        React.createElement('span', { className: 'username' }, `欢迎, ${currentUser.username}`),
+                        React.createElement('small', { style: { display: 'block', color: '#999' } }, 
+                            `注册时间: ${new Date(currentUser.createdAt).toLocaleDateString()}`
+                        )
+                    ),
+                    React.createElement('div', null,
+                        React.createElement('button', { onClick: onLogout, style: { backgroundColor: '#dc3545' } }, '退出登录')
+                    )
+                ),
+
+                alert.message && React.createElement('div', { className: `alert ${alert.type}` }, alert.message),
+
+                React.createElement('div', { className: 'card' },
+                    React.createElement('h2', null, '上传照片'),
+                    React.createElement('input', {
+                        type: 'file', 
+                        multiple: true, 
+                        accept: 'image/*', 
+                        onChange: handleFileUpload
+                    }),
+                    
+                    files.length > 0 && React.createElement('div', { className: 'file-list' },
+                        React.createElement('h3', null, `已上传文件 (${files.length})`),
+                        files.map((file, index) => React.createElement('div', { key: index, className: 'file-item' },
+                            React.createElement('span', null, file.name),
+                            React.createElement('span', null, `${(file.size / 1024).toFixed(2)} KB`)
+                        ))
+                    ),
+                    React.createElement('button', {
+                        onClick: parseExifData, 
+                        disabled: files.length === 0 || isProcessing
+                    }, isProcessing ? '处理中...' : '提取坐标')
+                ),
+
+                coordinates.length > 0 && React.createElement('div', { className: 'card' },
+                    React.createElement('h2', null, '坐标信息'),
+                    React.createElement('div', { className: 'coordinates-list' },
+                        coordinates.map(coord => React.createElement('div', { key: coord.id, className: 'coordinate-item' },
+                            React.createElement('strong', null, coord.filename),
+                            React.createElement('p', null, `纬度: ${coord.latitude}, 经度: ${coord.longitude}`)
+                        ))
+                    ),
+                    React.createElement('div', { style: { marginTop: '1rem', textAlign: 'center' } },
+                        React.createElement('button', { onClick: generateExcel }, '生成 Excel 文件')
+                    )
+                )
+            );
+        }
+
+        // 渲染应用
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>

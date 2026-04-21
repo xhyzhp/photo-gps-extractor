@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>照片坐标提取</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 2rem;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        h2 {
+            color: #555;
+            margin-top: 2rem;
+        }
+        .file-upload {
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            margin: 1rem 0;
+            background-color: #f9f9f9;
+        }
+        .file-list {
+            margin: 1rem 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 1rem;
+        }
+        .file-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+        }
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        .coordinates-list {
+            margin: 1rem 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .coordinate-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+        .coordinate-item:last-child {
+            border-bottom: none;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+            font-size: 16px;
+            margin: 10px 5px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+        .alert.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert.warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>照片坐标提取</h1>
+        
+        <div class="file-upload">
+            <input type="file" id="fileInput" multiple accept="image/*">
+            <p id="fileCount">请选择照片文件</p>
+        </div>
+        
+        <div id="fileList" class="file-list" style="display: none;">
+            <h3>已选择的文件</h3>
+            <div id="filesContainer"></div>
+        </div>
+        
+        <button id="extractBtn" onclick="extractCoordinates()" disabled>提取坐标</button>
+        
+        <div id="alert" class="alert" style="display: none;"></div>
+        
+        <div id="coordinatesList" class="coordinates-list" style="display: none;">
+            <h2>坐标信息</h2>
+            <div id="coordinatesContainer"></div>
+            <button id="downloadBtn" onclick="downloadExcel()" style="display: none;">下载Excel文件</button>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/exif-js"></script>
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
+    <script>
+        let selectedFiles = [];
+        let coordinates = [];
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            selectedFiles = Array.from(e.target.files);
+            updateFileList();
+        });
+
+        function updateFileList() {
+            const fileList = document.getElementById('fileList');
+            const filesContainer = document.getElementById('filesContainer');
+            const fileCount = document.getElementById('fileCount');
+            const extractBtn = document.getElementById('extractBtn');
+
+            if (selectedFiles.length > 0) {
+                fileCount.textContent = `已选择 ${selectedFiles.length} 个文件`;
+                fileList.style.display = 'block';
+                extractBtn.disabled = false;
+
+                filesContainer.innerHTML = '';
+                selectedFiles.forEach(file => {
+                    const fileItem = document.createElement('div');
+                    fileItem.className = 'file-item';
+                    fileItem.innerHTML = `
+                        <span>${file.name}</span>
+                        <span>${(file.size / 1024).toFixed(2)} KB</span>
+                    `;
+                    filesContainer.appendChild(fileItem);
+                });
+            } else {
+                fileCount.textContent = '请选择照片文件';
+                fileList.style.display = 'none';
+                extractBtn.disabled = true;
+            }
+        }
+
+        function extractCoordinates() {
+            if (selectedFiles.length === 0) return;
+
+            const extractBtn = document.getElementById('extractBtn');
+            const alert = document.getElementById('alert');
+            const coordinatesList = document.getElementById('coordinatesList');
+            const coordinatesContainer = document.getElementById('coordinatesContainer');
+
+            extractBtn.disabled = true;
+            extractBtn.textContent = '处理中...';
+            alert.style.display = 'none';
+
+            coordinates = [];
+
+            let processed = 0;
+            selectedFiles.forEach(file => {
+                EXIF.getData(file, function() {
+                    const lat = EXIF.getTag(this, 'GPSLatitude');
+                    const latRef = EXIF.getTag(this, 'GPSLatitudeRef');
+                    const lng = EXIF.getTag(this, 'GPSLongitude');
+                    const lngRef = EXIF.getTag(this, 'GPSLongitudeRef');
+
+                    if (lat && lng) {
+                        const latitude = convertGPSCoordinate(lat, latRef);
+                        const longitude = convertGPSCoordinate(lng, lngRef);
+                        
+                        coordinates.push({
+                            filename: file.name,
+                            latitude,
+                            longitude
+                        });
+                    }
+
+                    processed++;
+                    if (processed === selectedFiles.length) {
+                        extractBtn.disabled = false;
+                        extractBtn.textContent = '提取坐标';
+
+                        if (coordinates.length > 0) {
+                            alert.className = 'alert success';
+                            alert.textContent = `成功提取 ${coordinates.length} 张照片的坐标信息`;
+                            alert.style.display = 'block';
+
+                            coordinatesList.style.display = 'block';
+                            coordinatesContainer.innerHTML = '';
+                            coordinates.forEach(coord => {
+                                const coordItem = document.createElement('div');
+                                coordItem.className = 'coordinate-item';
+                                coordItem.innerHTML = `
+                                    <strong>${coord.filename}</strong>
+                                    <p>纬度: ${coord.latitude}, 经度: ${coord.longitude}</p>
+                                `;
+                                coordinatesContainer.appendChild(coordItem);
+                            });
+
+                            document.getElementById('downloadBtn').style.display = 'inline-block';
+                        } else {
+                            alert.className = 'alert warning';
+                            alert.textContent = '没有从照片中提取到坐标信息，请确保照片包含 GPS 数据';
+                            alert.style.display = 'block';
+                            coordinatesList.style.display = 'none';
+                        }
+                    }
+                });
+            });
+        }
+
+        function convertGPSCoordinate(coords, ref) {
+            const [degrees, minutes, seconds] = coords;
+            let decimal = degrees + (minutes / 60) + (seconds / 3600);
+            if (ref === 'S' || ref === 'W') {
+                decimal = -decimal;
+            }
+            return decimal.toFixed(6);
+        }
+
+        function downloadExcel() {
+            if (coordinates.length === 0) return;
+
+            const worksheet = XLSX.utils.json_to_sheet(coordinates);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, '照片坐标');
+            
+            const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            saveAs(blob, '照片坐标.xlsx');
+        }
+    </script>
+</body>
+</html>

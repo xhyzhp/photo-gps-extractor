@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>照片坐标提取 - 管理系统</title>
+    <style>
+        :root {
+            font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            font-weight: 400;
+            color-scheme: light dark;
+            color: rgba(255, 255, 255, 0.87);
+            background-color: #242424;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            place-items: center;
+            min-width: 320px;
+            min-height: 100vh;
+        }
+
+        #root {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .App {
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3.2em;
+            line-height: 1.1;
+            margin-bottom: 2rem;
+        }
+
+        h2 {
+            font-size: 1.8em;
+            margin-bottom: 1rem;
+        }
+
+        h3 {
+            font-size: 1.3em;
+            margin-bottom: 0.8rem;
+        }
+
+        button {
+            border-radius: 8px;
+            border: 1px solid transparent;
+            padding: 0.6em 1.2em;
+            font-size: 1em;
+            font-weight: 500;
+            font-family: inherit;
+            background-color: #1a1a1a;
+            color: white;
+            cursor: pointer;
+            transition: border-color 0.25s;
+            margin: 0.5rem;
+        }
+
+        button:hover {
+            border-color: #646cff;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"] {
+            width: 100%;
+            padding: 0.7rem;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background-color: #444;
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        input[type="file"] {
+            margin: 1rem 0;
+            padding: 1rem;
+            border: 2px dashed #666;
+            border-radius: 8px;
+            width: 100%;
+            text-align: center;
+            background-color: #333;
+            cursor: pointer;
+        }
+
+        .card {
+            background-color: #333;
+            border-radius: 12px;
+            padding: 2rem;
+            margin: 1rem 0;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: left;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .error-text {
+            color: #ff6b6b;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+        }
+
+        .success-text {
+            color: #51cf66;
+            font-size: 0.85rem;
+            margin-top: 0.25rem;
+        }
+
+        .file-list {
+            margin: 1rem 0;
+            text-align: left;
+        }
+
+        .file-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #444;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .coordinates-list {
+            margin: 1rem 0;
+            text-align: left;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .coordinate-item {
+            padding: 0.5rem;
+            border-bottom: 1px solid #444;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+
+        .alert.warning {
+            background-color: rgba(255, 193, 7, 0.2);
+            border: 1px solid #ffc107;
+            color: #ffc107;
+        }
+
+        .alert.success {
+            background-color: rgba(40, 167, 69, 0.2);
+            border: 1px solid #28a745;
+            color: #28a745;
+        }
+
+        .alert.error {
+            background-color: rgba(220, 53, 69, 0.2);
+            border: 1px solid #dc3545;
+            color: #dc3545;
+        }
+
+        .auth-container {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+        }
+
+        .auth-tab {
+            flex: 1;
+            padding: 0.8rem;
+            background-color: #444;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            margin: 0;
+            cursor: pointer;
+            transition: background-color 0.25s;
+        }
+
+        .auth-tab.active {
+            background-color: #646cff;
+            color: white;
+        }
+
+        .auth-form {
+            background-color: #333;
+            border-radius: 0 0 8px 8px;
+            padding: 2rem;
+        }
+
+        .user-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background-color: #333;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .user-info .username {
+            font-weight: 600;
+            color: #646cff;
+        }
+
+        .admin-nav {
+            display: flex;
+            justify-content: center;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        .admin-nav button {
+            margin: 0.5rem;
+            padding: 0.8rem 1.2rem;
+        }
+
+        .admin-nav button.active {
+            background-color: #646cff;
+            border-color: #646cff;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .stat-card {
+            background-color: #444;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #646cff;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #999;
+            margin-top: 0.5rem;
+        }
+
+        .chart-container {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background-color: #444;
+            border-radius: 8px;
+        }
+
+        .filter-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .filter-group select {
+            padding: 0.7rem;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background-color: #444;
+            color: white;
+            font-size: 1rem;
+        }
+
+        .export-buttons {
+            margin: 1.5rem 0;
+            text-align: right;
+        }
+
+        .user-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+        }
+
+        .user-table th,
+        .user-table td {
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid #444;
+        }
+
+        .user-table th {
+            background-color: #444;
+            font-weight: 600;
+        }
+
+        .history-item {
+            padding: 1rem;
+            border-bottom: 1px solid #444;
+            margin-bottom: 1rem;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .map-container {
+            height: 500px;
+            margin: 1.5rem 0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .map-controls {
+            display: flex;
+            justify-content: center;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        .map-controls select {
+            padding: 0.5rem;
+            margin: 0.5rem;
+            border-radius: 4px;
+            border: 1px solid #555;
+            background-color: #444;
+            color: white;
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                color: #213547;
+                background-color: #ffffff;
+            }
+            button {
+                background-color: #f9f9f9;
+                color: #213547;
+            }
+            input[type="file"] {
+                background-color: #f9f9f9;
+                border-color: #ddd;
+            }
+            .card {
+                background-color: #f9f9f9;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            }
+            input[type="text"],
+            input[type="email"],
+            input[type="password"],
+            input[type="number"] {
+                background-color: #f9f9f9;
+                border-color: #ddd;
+                color: #213547;
+            }
+            .file-item,
+            .coordinate-item {
+                border-bottom-color: #ddd;
+            }
+            .alert.warning {
+                background-color: rgba(255, 193, 7, 0.1);
+                color: #856404;
+            }
+            .alert.success {
+                background-color: rgba(40, 167, 69, 0.1);
+                color: #155724;
+            }
+            .alert.error {
+                background-color: rgba(220, 53, 69, 0.1);
+                color: #721c24;
+            }
+            .auth-tab {
+                background-color: #e9ecef;
+                color: #213547;
+            }
+            .auth-tab.active {
+                background-color: #646cff;
+                color: white;
+            }
+            .user-info {
+                background-color: #e9ecef;
+            }
+            .stat-card,
+            .chart-container {
+                background-color: #f9f9f9;
+            }
+            .filter-group select {
+                background-color: #f9f9f9;
+                border-color: #ddd;
+                color: #213547;
+            }
+            .user-table th {
+                background-color: #f9f9f9;
+            }
+            .history-item {
+                border-bottom-color: #ddd;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+</head>
+<body>
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/exif-js"></script>
+    <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.8/chart.umd.min.js"></script>
+
+    <script>
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        // 加密密钥
+        const ENCRYPTION_KEY = 'PhotoGpsExtractor2024SecureKey';
+
+        // 密码加密函数
+        const encryptPassword = (password) => {
+            return CryptoJS.AES.encrypt(password, ENCRYPTION_KEY).toString();
+        };
+
+        // 密码验证函数
+        const verifyPassword = (password, encryptedPassword) => {
+            const bytes = CryptoJS.AES.decrypt(encryptedPassword, ENCRYPTION_KEY);
+            const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+            return decrypted === password;
+        };
+
+        // 生成唯一ID
+        const generateId = () => {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        };
+
+        // 初始化管理员账户
+        const initAdminAccount = () => {
+            const users = JSON.parse(localStorage.getItem('users') || '{}');
+            if (!users['admin']) {
+                users['admin'] = {
+                    username: 'admin',
+                    email: 'admin@example.com',
+                    password: encryptPassword('admin123'),
+                    createdAt: new Date().toISOString(),
+                    role: 'admin'
+                };
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+        };
+
+        // 初始化管理员账户
+        initAdminAccount();
+
+        // App 组件
+        function App() {
+            const [currentUser, setCurrentUser] = useState(null);
+
+            useEffect(() => {
+                const session = sessionStorage.getItem('currentUser');
+                if (session) {
+                    setCurrentUser(JSON.parse(session));
+                }
+            }, []);
+
+            const handleLogin = (user) => {
+                setCurrentUser(user);
+                sessionStorage.setItem('currentUser', JSON.stringify(user));
+            };
+
+            const handleLogout = () => {
+                setCurrentUser(null);
+                sessionStorage.removeItem('currentUser');
+            };
+
+            if (!currentUser) {
+                return React.createElement(AuthPage, { onLogin: handleLogin });
+            }
+
+            if (currentUser.role === 'admin') {
+                return React.createElement(AdminApp, { 
+                    currentUser: currentUser, 
+                    onLogout: handleLogout 
+                });
+            }
+
+            return React.createElement(MainApp, { 
+                currentUser: currentUser, 
+                onLogout: handleLogout
+            });
+        }
+
+        // 认证页面组件
+        function AuthPage({ onLogin }) {
+            const [isLogin, setIsLogin] = useState(true);
+            const [formData, setFormData] = useState({
+                username: '',
+                email: '',
+                password: '',
+                confirmPassword: ''
+            });
+            const [errors, setErrors] = useState({});
+            const [successMessage, setSuccessMessage] = useState('');
+
+            const validateUsername = (username) => {
+                if (!username) return '用户名不能为空';
+                if (username.length < 3) return '用户名至少3个字符';
+                if (username.length > 20) return '用户名最多20个字符';
+                if (!/^[a-zA-Z0-9_]+$/.test(username)) return '用户名只能包含字母、数字和下划线';
+                return '';
+            };
+
+            const validateEmail = (email) => {
+                if (!email) return '邮箱不能为空';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return '请输入有效的邮箱地址';
+                return '';
+            };
+
+            const validatePassword = (password) => {
+                if (!password) return '密码不能为空';
+                if (password.length < 6) return '密码至少6个字符';
+                if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) return '密码必须包含字母和数字';
+                return '';
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setErrors({});
+                setSuccessMessage('');
+
+                const usernameError = validateUsername(formData.username);
+                if (usernameError) {
+                    setErrors({ username: usernameError });
+                    return;
+                }
+
+                if (!isLogin) {
+                    const emailError = validateEmail(formData.email);
+                    if (emailError) {
+                        setErrors({ email: emailError });
+                        return;
+                    }
+                }
+
+                const passwordError = validatePassword(formData.password);
+                if (passwordError) {
+                    setErrors({ password: passwordError });
+                    return;
+                }
+
+                if (!isLogin && formData.password !== formData.confirmPassword) {
+                    setErrors({ confirmPassword: '两次输入的密码不一致' });
+                    return;
+                }
+
+                if (isLogin) {
+                    const users = JSON.parse(localStorage.getItem('users') || '{}');
+                    const user = users[formData.username];
+                    
+                    if (!user) {
+                        setErrors({ general: '用户名不存在' });
+                        return;
+                    }
+
+                    if (!verifyPassword(formData.password, user.password)) {
+                        setErrors({ general: '密码错误' });
+                        return;
+                    }
+
+                    onLogin({ 
+                        username: user.username, 
+                        email: user.email, 
+                        createdAt: user.createdAt,
+                        role: user.role || 'user'
+                    });
+                } else {
+                    const users = JSON.parse(localStorage.getItem('users') || '{}');
+                    
+                    if (users[formData.username]) {
+                        setErrors({ username: '用户名已存在' });
+                        return;
+                    }
+
+                    const emailExists = Object.values(users).some(u => u.email === formData.email);
+                    if (emailExists) {
+                        setErrors({ email: '该邮箱已被注册' });
+                        return;
+                    }
+
+                    const newUser = {
+                        username: formData.username,
+                        email: formData.email,
+                        password: encryptPassword(formData.password),
+                        createdAt: new Date().toISOString(),
+                        role: 'user'
+                    };
+
+                    users[formData.username] = newUser;
+                    localStorage.setItem('users', JSON.stringify(users));
+
+                    // 记录系统历史
+                    const adminHistory = JSON.parse(localStorage.getItem('adminHistory') || '[]');
+                    adminHistory.unshift({
+                        id: generateId(),
+                        type: 'user_register',
+                        username: formData.username,
+                        timestamp: new Date().toISOString()
+                    });
+                    localStorage.setItem('adminHistory', JSON.stringify(adminHistory.slice(0, 100)));
+
+                    setSuccessMessage('注册成功！请登录');
+                    setIsLogin(true);
+                    setFormData({ username: formData.username, email: '', password: '', confirmPassword: '' });
+                }
+            };
+
+            const handleChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({ ...prev, [name]: value }));
+                setErrors(prev => ({ ...prev, [name]: '' }));
+            };
+
+            return React.createElement('div', { className: 'App' },
+                React.createElement('h1', null, '照片坐标提取'),
+                
+                React.createElement('div', { className: 'auth-container' },
+                    React.createElement('div', { className: 'auth-tabs' },
+                        React.createElement('button', {
+                            className: `auth-tab ${isLogin ? 'active' : ''}`,
+                            onClick: () => { setIsLogin(true); setErrors({}); setSuccessMessage(''); }
+                        }, '登录'),
+                        React.createElement('button', {
+                            className: `auth-tab ${!isLogin ? 'active' : ''}`,
+                            onClick: () => { setIsLogin(false); setErrors({}); setSuccessMessage(''); }
+                        }, '注册')
+                    ),
+
+                    React.createElement('form', { className: 'auth-form', onSubmit: handleSubmit },
+                        errors.general && React.createElement('div', { className: 'alert error' }, errors.general),
+                        successMessage && React.createElement('div', { className: 'alert success' }, successMessage),
+
+                        React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '用户名'),
+                            React.createElement('input', {
+                                type: 'text',
+                                name: 'username',
+                                value: formData.username,
+                                onChange: handleChange,
+                                placeholder: '请输入用户名'
+                            }),
+                            errors.username && React.createElement('span', { className: 'error-text' }, errors.username)
+                        ),
+
+                        !isLogin && React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '邮箱'),
+                            React.createElement('input', {
+                                type: 'email',
+                                name: 'email',
+                                value: formData.email,
+                                onChange: handleChange,
+                                placeholder: '请输入邮箱'
+                            }),
+                            errors.email && React.createElement('span', { className: 'error-text' }, errors.email)
+                        ),
+
+                        React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '密码'),
+                            React.createElement('input', {
+                                type: 'password',
+                                name: 'password',
+                                value: formData.password,
+                                onChange: handleChange,
+                                placeholder: '请输入密码'
+                            }),
+                            errors.password && React.createElement('span', { className: 'error-text' }, errors.password)
+                        ),
+
+                        !isLogin && React.createElement('div', { className: 'form-group' },
+                            React.createElement('label', null, '确认密码'),
+                            React.createElement('input', {
+                                type: 'password',
+                                name: 'confirmPassword',
+                                value: formData.confirmPassword,
+                                onChange: handleChange,
+                                placeholder: '请再次输入密码'
+                            }),
+                            errors.confirmPassword && React.createElement('span', { className: 'error-text' }, errors.confirmPassword)
+                        ),
+
+                        React.createElement('button', { type: 'submit', style: { width: '100%', marginTop: '1rem' } },
+                            isLogin ? '登录' : '注册'
+                        )
+                    )
+                )
+            );
+        }
+
+        // 主应用组件
+        function MainApp({ currentUser, onLogout }) {
+            const [files, setFiles] = useState([]);
+            const [coordinates, setCoordinates] = useState([]);
+            const [selectedIcon, setSelectedIcon] = useState('default');
+            const [mapType, setMapType] = useState('google');
+            const [isProcessing, setIsProcessing] = useState(false);
+            const [alert, setAlert] = useState({ type: '', message: '' });
+            const [showMap, setShowMap] = useState(false);
+            const mapRef = useRef(null);
+
+            // 历史记录相关状态
+            const [history, setHistory] = useState([]);
+            const [showHistory, setShowHistory] = useState(false);
+            const [searchTerm, setSearchTerm] = useState('');
+            const [sortBy, setSortBy] = useState('date');
+            const [filterType, setFilterType] = useState('all');
+
+            // 个人信息编辑状态
+            const [editingProfile, setEditingProfile] = useState(false);
+            const [profileForm, setProfileForm] = useState({
+                email: currentUser.email,
+                currentPassword: '',
+                newPassword: '',
+                confirmNewPassword: ''
+            });
+            const [profileErrors, setProfileErrors] = useState({});
+            const [profileSuccess, setProfileSuccess] = useState('');
+
+            // 加载用户历史记录
+            useEffect(() => {
+                const userHistory = localStorage.getItem(`history_${currentUser.username}`);
+                if (userHistory) {
+                    setHistory(JSON.parse(userHistory));
+                }
+            }, [currentUser.username]);
+
+            // 保存历史记录到 localStorage
+            const saveHistory = useCallback((record) => {
+                const userHistory = JSON.parse(localStorage.getItem(`history_${currentUser.username}`) || '[]');
+                const newHistory = [record, ...userHistory].slice(0, 50);
+                setHistory(newHistory);
+                localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(newHistory));
+            }, [currentUser.username]);
+
+            // 添加历史记录
+            const addHistoryRecord = useCallback((action, details) => {
+                const record = {
+                    id: generateId(),
+                    timestamp: new Date().toISOString(),
+                    action,
+                    details
+                };
+                saveHistory(record);
+            }, [saveHistory]);
+
+            // 过滤和排序历史记录
+            const filteredAndSortedHistory = history
+                .filter(record => {
+                    if (filterType !== 'all' && record.action !== filterType) {
+                        return false;
+                    }
+                    if (searchTerm) {
+                        const searchLower = searchTerm.toLowerCase();
+                        return (
+                            record.action.toLowerCase().includes(searchLower) ||
+                            JSON.stringify(record.details).toLowerCase().includes(searchLower)
+                        );
+                    }
+                    return true;
+                })
+                .sort((a, b) => {
+                    if (sortBy === 'date') {
+                        return new Date(b.timestamp) - new Date(a.timestamp);
+                    } else if (sortBy === 'action') {
+                        return a.action.localeCompare(b.action);
+                    }
+                    return 0;
+                });
+
+            // 删除历史记录
+            const deleteHistoryRecord = (id) => {
+                const newHistory = history.filter(record => record.id !== id);
+                setHistory(newHistory);
+                localStorage.setItem(`history_${currentUser.username}`, JSON.stringify(newHistory));
+            };
+
+            // 清空历史记录
+            const clearHistory = () => {
+                if (window.confirm('确定要清空所有历史记录吗？此操作不可恢复。')) {
+                    setHistory([]);
+                    localStorage.setItem(`history_${currentUser.username}`, JSON.stringify([]));
+                    setAlert({ type: 'success', message: '历史记录已清空' });
+                }
+            };
+
+            // 处理文件上传
+            const handleFileUpload = (e) => {
+                const uploadedFiles = Array.from(e.target.files);
+                const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+                if (isSafari && uploadedFiles.length > 1) {
+                    setAlert({ 
+                        type: 'warning', 
+                        message: 'Safari 浏览器只支持处理单个图片，如果需要批量多个图片，建议使用 Edge 或 Chrome 浏览器。' 
+                    });
+                    setFiles([uploadedFiles[0]]);
+                } else {
+                    setFiles(uploadedFiles);
+                    setAlert({ type: '', message: '' });
+                }
+            };
+
+            // 解析 EXIF 数据
+            const parseExifData = () => {
+                if (files.length === 0) return;
+
+                setIsProcessing(true);
+                const newCoordinates = [];
+
+                files.forEach((file, index) => {
+                    EXIF.getData(file, function() {
+                        const lat = EXIF.getTag(this, 'GPSLatitude');
+                        const latRef = EXIF.getTag(this, 'GPSLatitudeRef');
+                        const lng = EXIF.getTag(this, 'GPSLongitude');
+                        const lngRef = EXIF.getTag(this, 'GPSLongitudeRef');
+
+                        if (lat && lng) {
+                            const latitude = convertGPSCoordinate(lat, latRef);
+                            const longitude = convertGPSCoordinate(lng, lngRef);
+                            
+                            newCoordinates.push({
+                                id: index,
+                                filename: file.name,
+                                latitude,
+                                longitude,
+                                timestamp: new Date().toISOString()
+                            });
+                        }
+
+                        if (index === files.length - 1) {
+                            setCoordinates(newCoordinates);
+                            setIsProcessing(false);
+                            setShowMap(true);
+                            addHistoryRecord('提取坐标', {
+                                fileCount: files.length,
+                                successCount: newCoordinates.length,
+                                timestamp: new Date().toISOString()
+                            });
+                            if (newCoordinates.length > 0) {
+                                setAlert({ 
+                                    type: 'success', 
+                                    message: `成功提取 ${newCoordinates.length} 张照片的坐标信息` 
+                                });
+                            } else {
+                                setAlert({ 
+                                    type: 'warning', 
+                                    message: '没有从照片中提取到坐标信息，请确保照片包含 GPS 数据' 
+                                });
+                            }
+                        }
+                    });
+                });
+            };
+
+            // 转换 GPS 坐标格式
+            const convertGPSCoordinate = (coords, ref) => {
+                const [degrees, minutes, seconds] = coords;
+                let decimal = degrees + (minutes / 60) + (seconds / 3600);
+                if (ref === 'S' || ref === 'W') {
+                    decimal = -decimal;
+                }
+                return decimal.toFixed(6);
+            };
+
+            // 生成 Excel 文件
+            const generateExcel = () => {
+                if (coordinates.length === 0) return;
+
+                const worksheet = XLSX.utils.json_to_sheet(coordinates);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, '照片坐标');
+                
+                const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                saveAs(blob, '照片坐标.xlsx');
+                
+                addHistoryRecord('生成Excel', {
+                    count: coordinates.length,
+                    timestamp: new Date().toISOString()
+                });
+                setAlert({ type: 'success', message: 'Excel 文件已生成' });
+            };
+
+            // 辅助函数：读取文件为 ArrayBuffer
+            const readFileAsArrayBuffer = (file) => {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = reject;
+                    reader.readAsArrayBuffer(file);
+                });
+            };
+
+            // 生成 KMZ 文件
+            const generateKMZ = async () => {
+                if (coordinates.length === 0) return;
+
+                try {
+                    const zip = new JSZip();
+                    const kmlContent = generateKML();
+                    zip.file('doc.kml', kmlContent);
+                    
+                    if (files.length > 0) {
+                        const imagesFolder = zip.folder('images');
+                        for (let i = 0; i < files.length; i++) {
+                            const file = files[i];
+                            const arrayBuffer = await readFileAsArrayBuffer(file);
+                            imagesFolder.file(file.name, arrayBuffer);
+                        }
+                    }
+                    
+                    const content = await zip.generateAsync({ 
+                        type: 'blob',
+                        compression: 'DEFLATE',
+                        compressionOptions: { level: 6 }
+                    });
+                    saveAs(content, '照片坐标.kmz');
+                    
+                    addHistoryRecord('生成KMZ', {
+                        count: coordinates.length,
+                        timestamp: new Date().toISOString()
+                    });
+                    setAlert({ type: 'success', message: 'KMZ 文件已生成' });
+                } catch (error) {
+                    console.error('生成 KMZ 文件失败:', error);
+                    setAlert({ type: 'error', message: '生成 KMZ 文件失败，请重试' });
+                }
+            };
+
+            // 生成 KML 内容
+            const generateKML = () => {
+                let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>照片坐标</name>
+`;
+
+                coordinates.forEach(coord => {
+                    const iconUrl = getIconUrl(selectedIcon);
+                    const imagePath = `images/${coord.filename}`;
+                    
+                    kml += `    <Placemark>
+      <name>${coord.filename}</name>
+      <description>
+        <![CDATA[
+          <p>文件名: ${coord.filename}</p>
+          <p>经度: ${coord.longitude}</p>
+          <p>纬度: ${coord.latitude}</p>
+          <img src="${imagePath}" width="200" />
+        ]]>
+      </description>
+      <Style>
+        <IconStyle>
+          <Icon>
+            <href>${iconUrl}</href>
+          </Icon>
+        </IconStyle>
+      </Style>
+      <Point>
+        <coordinates>${coord.longitude},${coord.latitude},0</coordinates>
+      </Point>
+    </Placemark>
+`;
+                });
+
+                kml += `  </Document>
+</kml>`;
+                return kml;
+            };
+
+            // 获取图标 URL
+            const getIconUrl = (iconType) => {
+                const icons = {
+                    default: 'https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png',
+                    dot: 'https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png',
+                    flag: 'https://maps.google.com/mapfiles/kml/shapes/flag.png',
+                    pushpin: 'https://maps.google.com/mapfiles/kml/pushpin/red-pushpin.png',
+                    star: 'https://maps.google.com/mapfiles/kml/shapes/star.png',
+                    home: 'https://maps.google.com/mapfiles/kml/shapes/home.png'
+                };
+                return icons[iconType] || icons.default;
+            };
+
+            // 图标选项
+            const iconOptions = [
+                { id: 'default', label: '默认' },
+                { id: 'dot', label: '圆点' },
+                { id: 'flag', label: '旗帜' },
+                { id: 'pushpin', label: '图钉' },
+                { id: 'star', label: '星星' },
+                { id: 'home', label: 'home' }
+            ];
+
+            // 更新个人信息
+            const updateProfile = (e) => {
+                e.preventDefault();
+                setProfileErrors({});
+                setProfileSuccess('');
+
+                const users = JSON.parse(localStorage.getItem('users') || '{}');
+                const user = users[currentUser.username];
+
+                // 验证当前密码
+                if (profileForm.currentPassword && !verifyPassword(profileForm.currentPassword, user.password)) {
+                    setProfileErrors({ currentPassword: '当前密码错误' });
+                    return;
+                }
+
+                // 如果要修改邮箱
+                if (profileForm.email !== currentUser.email) {
+                    const emailExists = Object.values(users).some(u => u.email === profileForm.email && u.username !== currentUser.username);
+                    if (emailExists) {
+                        setProfileErrors({ email: '该邮箱已被其他用户使用' });
+                        return;
+                    }
+                    user.email = profileForm.email;
+                }
+
+                // 如果要修改密码
+                if (profileForm.newPassword) {
+                    if (profileForm.newPassword.length < 6) {
+                        setProfileErrors({ newPassword: '新密码至少6个字符' });
+                        return;
+                    }
+                    if (!/[A-Za-z]/.test(profileForm.newPassword) || !/[0-9]/.test(profileForm.newPassword)) {
+                        setProfileErrors({ newPassword: '新密码必须包含字母和数字' });
+                        return;
+                    }
+                    if (profileForm.newPassword !== profileForm.confirmNewPassword) {
+                        setProfileErrors({ confirmNewPassword: '两次输入的新密码不一致' });
+                        return;
+                    }
+                    user.password = encryptPassword(profileForm.newPassword);
+                }
+
+                users[currentUser.username] = user;
+                localStorage.setItem('users', JSON.stringify(users));
+
+                // 更新当前用户状态
+                const updatedUser = { ...currentUser, email: user.email };
+                setCurrentUser(updatedUser);
+                sessionStorage.setItem('currentUser', JSON.stringify(updatedUser));
+
+                setProfileSuccess('个人信息已更新');
+                setProfileForm({
+                    email: user.email,
+                    currentPassword: '',
+                    newPassword: '',
+                    confirmNewPassword: ''
+                });
+            };
+
+            // 初始化地图
+            useEffect(() => {
+                if (showMap && coordinates.length > 0 && mapRef.current) {
+                    // 清除旧地图
+                    if (window.map) {
+                        window.map.remove();
+                    }
+
+                    // 创建新地图
+                    window.map = L.map(mapRef.current).setView([coordinates[0].latitude, coordinates[0].longitude], 15);
+
+                    // 添加底图
+                    if (mapType === 'google') {
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                        }).addTo(window.map);
+                    } else if (mapType === 'satellite') {
+                        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+                        }).addTo(window.map);
+                    }
+
+                    // 添加标记
+                    coordinates.forEach(coord => {
+                        const marker = L.marker([coord.latitude, coord.longitude]).addTo(window.map);
+                        marker.bindPopup(`
+                            <strong>${coord.filename}</strong><br>
+                            纬度: ${coord.latitude}<br>
+                            经度: ${coord.longitude}
+                        `);
+                    });
+
+                    // 调整地图视图以包含所有标记
+                    if (coordinates.length > 1) {
+                        const bounds = L.latLngBounds(coordinates.map(coord => [coord.latitude, coord.longitude]));
+                        window.map.fitBounds(bounds);
+                    }
+                }
+            }, [showMap, coordinates, mapType]);
+
+            return React.createElement('div', { className: 'App' },
+                React.createElement('h1', null, '照片坐标提取'),
+                
+                React.createElement('div', { className: 'user-info' },
+                    React.createElement('div', null,
+                        React.createElement('span', { className: 'username' }, `欢迎, ${currentUser.username}`),
+                        React.createElement('small', { style: { display: 'block', color: '#999' } }, 
+                            `注册时间: ${new Date(currentUser.createdAt).toLocaleDateString()}`
+                        )
+                    ),
+                    React.createElement('div', null,
+                        React.createElement('button', { onClick: () => setShowHistory(!showHistory) }, showHistory ? '隐藏历史' : '查看历史'),
+                        React.createElement('button', { onClick: onLogout, style: { backgroundColor: '#dc3545' } }, '退出登录')
+                    )
+                ),
+
+                alert.message && React.createElement('div', { className: `alert ${alert.type}` }, alert.message),
+
+                React.createElement('div', { className: 'card' },
+                    React.createElement('h2', null, '上传照片'),
+                    React.createElement('input', {
+                        type: 'file', 
+                        multiple: true, 
+                        accept: 'image/*', 
+                        onChange: handleFileUpload
+                    }),
+                    
+                    files.length > 0 && React.createElement('div', { className: 'file-list' },
+                        React.createElement('h3', null, `已上传文件 (${files.length})`),
+                        files.map((file, index) => React.createElement('div', { key: index, className: 'file-item' },
+                            React.createElement('span', null, file.name),
+                            React.createElement('span', null, `${(file.size / 1024).toFixed(2)} KB`)
+                        ))
+                    ),
+                    React.createElement('button', {
+                        onClick: parseExifData, 
+                        disabled: files.length === 0 || isProcessing
+                    }, isProcessing ? '处理中...' : '提取坐标')
+                ),
+
+                coordinates.length > 0 && React.createElement('div', { className: 'card' },
+                    React.createElement('h2', null, '坐标信息'),
+                    React.createElement('div', { className: 'coordinates-list' },
+                        coordinates.map(coord => React.createElement('div', { key: coord.id, className: 'coordinate-item' },
+                            React.createElement('strong', null, coord.filename),
+                            React.createElement('p', null, `纬度: ${coord.latitude}, 经度: ${coord.longitude}`)
+                        ))
+                    ),
+                    React.createElement('div', { style: { marginTop: '1rem', textAlign: 'center' } },
+                        React.createElement('button', { onClick: generateExcel }, '生成 Excel 文件'),
+                        React.createElement('button', { onClick: generateKMZ }, '生成 KMZ 文件')
+                    )
+                ),
+
+                coordinates.length > 0 && React.createElement('div', { className: 'card' },
+                    React.createElement('h2', null, '地图显示'),
+                    React.createElement('div', { className: 'map-controls' },
+                        React.createElement('select', { 
+                            value: mapType, 
+                            onChange: (e) => setMapType(e.target.value)
+                        },
+                            React.createElement('option', { value: 'google' }, '街道地图'),
+                            React.createElement('option', { value: 'satellite' }, '卫星地图')
+                        ),
+                        React.createElement('select', { 
+                            value: selectedIcon, 
+                            onChange: (e) => setSelectedIcon(e.target.value)
+                        },
+                            iconOptions.map(option => React.createElement('option', { key: option.id, value: option.id }, option.label)
+                        )
+                    )
+                ),
+                    React.createElement('div', { ref: mapRef, className: 'map-container' })
+                ),
+
+                showHistory && React.createElement('div', { className: 'card' },
+                    React.createElement('h2', null, '历史记录'),
+                    React.createElement('div', { className: 'filter-controls' },
+                        React.createElement('div', { className: 'filter-group' },
+                            React.createElement('label', null, '搜索'),
+                            React.createElement('input', {
+                                type: 'text',
+                                value: searchTerm,
+                                onChange: (e) => setSearchTerm(e.target.value),
+                                placeholder: '搜索历史记录'
+                            })
+                        ),
+                        React.createElement('div', { className: 'filter-group' },
+                            React.createElement('label', null, '排序'),
+                            React.createElement('select', {
+                                value: sortBy,
+                                onChange: (e) => setSortBy(e.target.value)
+                            },
+                                React.createElement('option', { value: 'date' }, '按日期'),
+                                React.createElement('option', { value: 'action' }, '按操作')
+                            )
+                        ),
+                        React.createElement('div', { className: 'filter-group' },
+                            React.createElement('label', null, '类型'),
+                            React.createElement('select', {
+                                value: filterType,
+                                onChange: (e) => setFilterType(e.target.value)
+                            },
+                                React.createElement('option', { value: 'all' }, '所有类型'),
+                                React.createElement('option', { value: '提取坐标' }, '提取坐标'),
+                                React.createElement('option', { value: '生成Excel' }, '生成Excel'),
+                                React.createElement('option', { value: '生成KMZ' }, '生成KMZ')
+                            )
+                        )
+                    ),
+                    React.createElement('button', { onClick: clearHistory, style: { backgroundColor: '#dc3545' } }, '清空历史'),
+                    React.createElement('div', { style: { maxHeight: '400px', overflowY: 'auto', marginTop: '1rem' } },
+                        filteredAndSortedHistory.length > 0 ?
+                            filteredAndSortedHistory.map(record => React.createElement('div', { key: record.id, className: 'history-item' },
+                                React.createElement('div', null,
+                                    React.createElement('strong', null, record.action),
+                                    React.createElement('p', { style: { fontSize: '0.9rem', color: '#999' } },
+                                        new Date(record.timestamp).toLocaleString()
+                                    ),
+                                    React.createElement('p', { style: { fontSize: '0.8rem', color: '#777' } },
+                                        JSON.stringify(record.details)
+                                    ),
+                                    React.createElement('button', {
+                                        onClick: () => deleteHistoryRecord(record.id),
+                                        style: { 
+                                            fontSize: '0.8rem', 
+                                            padding: '0.2rem 0.5rem',
+                                            backgroundColor: '#dc3545'
+                                        }
+                                    }, '删除')
+                                )
+                            )) :
+                            React.createElement('p', { className: 'text-center', style: { color: '#999' } }, '暂无历史记录')
+                    )
+                )
+            );
+        }
+
+        // 管理员应用组件
+        function AdminApp({ currentUser, onLogout }) {
+            const [view, setView] = useState('admin-dashboard');
+            const [users, setUsers] = useState([]);
+            const [userActivity, setUserActivity] = useState([]);
+            const [adminHistory, setAdminHistory] = useState([]);
+            const [filter, setFilter] = useState({
+                search: '',
+                role: 'all',
+                dateRange: 'all'
+            });
+
+            useEffect(() => {
+                // 加载用户数据
+                const usersData = JSON.parse(localStorage.getItem('users') || '{}');
+                const usersList = Object.values(usersData);
+                setUsers(usersList);
+
+                // 加载用户活动数据
+                const activityData = usersList.map(user => {
+                    const userHistory = JSON.parse(localStorage.getItem(`history_${user.username}`) || '[]');
+                    return {
+                        username: user.username,
+                        activityCount: userHistory.length,
+                        lastActivity: userHistory.length > 0 ? userHistory[0].timestamp : null
+                    };
+                });
+                setUserActivity(activityData);
+
+                // 加载系统历史
+                const historyData = JSON.parse(localStorage.getItem('adminHistory') || '[]');
+                setAdminHistory(historyData);
+            }, []);
+
+            // 过滤用户
+            const filteredUsers = users.filter(user => {
+                if (filter.search && !user.username.toLowerCase().includes(filter.search.toLowerCase()) && !user.email.toLowerCase().includes(filter.search.toLowerCase())) {
+                    return false;
+                }
+                if (filter.role !== 'all' && user.role !== filter.role) {
+                    return false;
+                }
+                if (filter.dateRange !== 'all') {
+                    const days = parseInt(filter.dateRange);
+                    const cutoffDate = new Date();
+                    cutoffDate.setDate(cutoffDate.getDate() - days);
+                    if (new Date(user.createdAt) < cutoffDate) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            // 统计数据
+            const totalUsers = users.length;
+            const adminUsers = users.filter(user => user.role === 'admin').length;
+            const regularUsers = users.filter(user => user.role !== 'admin').length;
+            const activeUsers = userActivity.filter(activity => activity.activityCount > 0).length;
+
+            // 导出用户数据
+            const exportUsers = () => {
+                const userData = users.map(user => ({
+                    用户名: user.username,
+                    邮箱: user.email,
+                    角色: user.role || 'user',
+                    注册时间: new Date(user.createdAt).toLocaleString()
+                }));
+
+                const worksheet = XLSX.utils.json_to_sheet(userData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, '用户数据');
+                
+                const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                saveAs(blob, '用户数据.xlsx');
+            };
+
+            // 导出活动数据
+            const exportActivity = () => {
+                const activityData = userActivity.map(activity => ({
+                    用户名: activity.username,
+                    活动次数: activity.activityCount,
+                    最后活动: activity.lastActivity ? new Date(activity.lastActivity).toLocaleString() : '无'
+                }));
+
+                const worksheet = XLSX.utils.json_to_sheet(activityData);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, '活动数据');
+                
+                const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+                const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                saveAs(blob, '活动数据.xlsx');
+            };
+
+            // 渲染管理员导航
+            const renderAdminNav = () => {
+                return React.createElement('div', { className: 'admin-nav' },
+                    React.createElement('button', {
+                        className: view === 'admin-dashboard' ? 'active' : '',
+                        onClick: () => setView('admin-dashboard')
+                    }, '仪表盘'),
+                    React.createElement('button', {
+                        className: view === 'admin-users' ? 'active' : '',
+                        onClick: () => setView('admin-users')
+                    }, '用户管理'),
+                    React.createElement('button', {
+                        className: view === 'admin-activity' ? 'active' : '',
+                        onClick: () => setView('admin-activity')
+                    }, '活动分析'),
+                    React.createElement('button', {
+                        className: view === 'admin-history' ? 'active' : '',
+                        onClick: () => setView('admin-history')
+                    }, '系统历史')
+                );
+            };
+
+            // 渲染仪表盘
+            const renderDashboard = () => {
+                return React.createElement('div', null,
+                    React.createElement('h2', null, '管理员仪表盘'),
+                    
+                    React.createElement('div', { className: 'stats-grid' },
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, totalUsers),
+                            React.createElement('div', { className: 'stat-label' }, '总用户数')
+                        ),
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, adminUsers),
+                            React.createElement('div', { className: 'stat-label' }, '管理员')
+                        ),
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, regularUsers),
+                            React.createElement('div', { className: 'stat-label' }, '普通用户')
+                        ),
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, activeUsers),
+                            React.createElement('div', { className: 'stat-label' }, '活跃用户')
+                        )
+                    ),
+
+                    React.createElement('div', { className: 'chart-container' },
+                        React.createElement('h3', null, '用户注册趋势'),
+                        React.createElement('canvas', { id: 'registrationChart', style: { width: '100%', height: '300px' } })
+                    ),
+
+                    React.createElement('div', { className: 'chart-container' },
+                        React.createElement('h3', null, '用户活动分布'),
+                        React.createElement('canvas', { id: 'activityChart', style: { width: '100%', height: '300px' } })
+                    )
+                );
+            };
+
+            // 渲染用户管理
+            const renderUserManagement = () => {
+                return React.createElement('div', null,
+                    React.createElement('h2', null, '用户管理'),
+                    
+                    React.createElement('div', { className: 'filter-controls' },
+                        React.createElement('div', { className: 'filter-group' },
+                            React.createElement('label', null, '搜索'),
+                            React.createElement('input', {
+                                type: 'text',
+                                value: filter.search,
+                                onChange: (e) => setFilter(prev => ({ ...prev, search: e.target.value })),
+                                placeholder: '搜索用户名或邮箱'
+                            })
+                        ),
+                        React.createElement('div', { className: 'filter-group' },
+                            React.createElement('label', null, '角色'),
+                            React.createElement('select', {
+                                value: filter.role,
+                                onChange: (e) => setFilter(prev => ({ ...prev, role: e.target.value }))
+                            },
+                                React.createElement('option', { value: 'all' }, '所有角色'),
+                                React.createElement('option', { value: 'admin' }, '管理员'),
+                                React.createElement('option', { value: 'user' }, '普通用户')
+                            )
+                        ),
+                        React.createElement('div', { className: 'filter-group' },
+                            React.createElement('label', null, '注册时间'),
+                            React.createElement('select', {
+                                value: filter.dateRange,
+                                onChange: (e) => setFilter(prev => ({ ...prev, dateRange: e.target.value }))
+                            },
+                                React.createElement('option', { value: 'all' }, '全部时间'),
+                                React.createElement('option', { value: '7' }, '最近7天'),
+                                React.createElement('option', { value: '30' }, '最近30天'),
+                                React.createElement('option', { value: '90' }, '最近90天')
+                            )
+                        )
+                    ),
+
+                    React.createElement('div', { className: 'export-buttons' },
+                        React.createElement('button', { onClick: exportUsers }, '导出用户数据'),
+                        React.createElement('button', { onClick: exportActivity }, '导出活动数据')
+                    ),
+
+                    React.createElement('table', { className: 'user-table' },
+                        React.createElement('thead', null,
+                            React.createElement('tr', null,
+                                React.createElement('th', null, '用户名'),
+                                React.createElement('th', null, '邮箱'),
+                                React.createElement('th', null, '角色'),
+                                React.createElement('th', null, '注册时间'),
+                                React.createElement('th', null, '活动次数'),
+                                React.createElement('th', null, '最后活动')
+                            )
+                        ),
+                        React.createElement('tbody', null,
+                            filteredUsers.map(user => {
+                                const activity = userActivity.find(a => a.username === user.username);
+                                return React.createElement('tr', { key: user.username },
+                                    React.createElement('td', null, user.username),
+                                    React.createElement('td', null, user.email),
+                                    React.createElement('td', null, user.role || 'user'),
+                                    React.createElement('td', null, new Date(user.createdAt).toLocaleString()),
+                                    React.createElement('td', null, activity ? activity.activityCount : 0),
+                                    React.createElement('td', null, activity && activity.lastActivity ? new Date(activity.lastActivity).toLocaleString() : '无')
+                                );
+                            })
+                        )
+                    )
+                );
+            };
+
+            // 渲染活动分析
+            const renderActivityAnalysis = () => {
+                return React.createElement('div', null,
+                    React.createElement('h2', null, '用户活动分析'),
+                    
+                    React.createElement('div', { className: 'stats-grid' },
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, userActivity.reduce((sum, a) => sum + a.activityCount, 0)),
+                            React.createElement('div', { className: 'stat-label' }, '总活动次数')
+                        ),
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, userActivity.filter(a => a.activityCount > 0).length),
+                            React.createElement('div', { className: 'stat-label' }, '活跃用户数')
+                        ),
+                        React.createElement('div', { className: 'stat-card' },
+                            React.createElement('div', { className: 'stat-value' }, userActivity.length > 0 ? (userActivity.reduce((sum, a) => sum + a.activityCount, 0) / userActivity.length).toFixed(1) : 0),
+                            React.createElement('div', { className: 'stat-label' }, '平均活动次数')
+                        )
+                    ),
+
+                    React.createElement('div', { className: 'chart-container' },
+                        React.createElement('h3', null, '用户活动热力图'),
+                        React.createElement('canvas', { id: 'heatmapChart', style: { width: '100%', height: '400px' } })
+                    ),
+
+                    React.createElement('div', { className: 'card' },
+                        React.createElement('h3', null, '活跃用户排名'),
+                        React.createElement('table', { className: 'user-table' },
+                            React.createElement('thead', null,
+                                React.createElement('tr', null,
+                                    React.createElement('th', null, '排名'),
+                                    React.createElement('th', null, '用户名'),
+                                    React.createElement('th', null, '活动次数'),
+                                    React.createElement('th', null, '最后活动')
+                                )
+                            ),
+                            React.createElement('tbody', null,
+                                userActivity
+                                    .sort((a, b) => b.activityCount - a.activityCount)
+                                    .slice(0, 10)
+                                    .map((activity, index) => React.createElement('tr', { key: activity.username },
+                                        React.createElement('td', null, index + 1),
+                                        React.createElement('td', null, activity.username),
+                                        React.createElement('td', null, activity.activityCount),
+                                        React.createElement('td', null, activity.lastActivity ? new Date(activity.lastActivity).toLocaleString() : '无')
+                                    ))
+                            )
+                        )
+                    )
+                );
+            };
+
+            // 渲染系统历史
+            const renderSystemHistory = () => {
+                return React.createElement('div', null,
+                    React.createElement('h2', null, '系统历史记录'),
+                    
+                    React.createElement('div', { className: 'card' },
+                        React.createElement('h3', null, '系统事件记录'),
+                        React.createElement('div', { style: { maxHeight: '500px', overflowY: 'auto' } },
+                            adminHistory.length > 0 ?
+                                adminHistory.map(record => React.createElement('div', { key: record.id, className: 'history-item' },
+                                    React.createElement('div', null,
+                                        React.createElement('strong', null, record.type === 'user_register' ? '用户注册' : record.type),
+                                        React.createElement('p', { style: { fontSize: '0.9rem', color: '#999' } },
+                                            new Date(record.timestamp).toLocaleString()
+                                        ),
+                                        record.username && React.createElement('p', { style: { fontSize: '0.8rem', color: '#777' } },
+                                            `用户: ${record.username}`
+                                        )
+                                    )
+                                )) :
+                                React.createElement('p', { className: 'text-center', style: { color: '#999' } }, '暂无历史记录')
+                        )
+                    )
+                );
+            };
+
+            // 渲染内容
+            const renderContent = () => {
+                switch (view) {
+                    case 'admin-dashboard':
+                        return renderDashboard();
+                    case 'admin-users':
+                        return renderUserManagement();
+                    case 'admin-activity':
+                        return renderActivityAnalysis();
+                    case 'admin-history':
+                        return renderSystemHistory();
+                    default:
+                        return renderDashboard();
+                }
+            };
+
+            // 初始化图表
+            useEffect(() => {
+                // 注册趋势图表
+                const registrationCtx = document.getElementById('registrationChart');
+                if (registrationCtx) {
+                    const registrationData = {};
+                    users.forEach(user => {
+                        const date = new Date(user.createdAt).toISOString().split('T')[0];
+                        registrationData[date] = (registrationData[date] || 0) + 1;
+                    });
+
+                    const labels = Object.keys(registrationData).sort();
+                    const data = labels.map(date => registrationData[date]);
+
+                    new Chart(registrationCtx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: '用户注册数',
+                                data: data,
+                                borderColor: '#646cff',
+                                backgroundColor: 'rgba(100, 108, 255, 0.1)',
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // 活动分布图表
+                const activityCtx = document.getElementById('activityChart');
+                if (activityCtx) {
+                    const activityRanges = {
+                        '0次': 0,
+                        '1-5次': 0,
+                        '6-10次': 0,
+                        '11-20次': 0,
+                        '20次以上': 0
+                    };
+
+                    userActivity.forEach(activity => {
+                        if (activity.activityCount === 0) {
+                            activityRanges['0次']++;
+                        } else if (activity.activityCount <= 5) {
+                            activityRanges['1-5次']++;
+                        } else if (activity.activityCount <= 10) {
+                            activityRanges['6-10次']++;
+                        } else if (activity.activityCount <= 20) {
+                            activityRanges['11-20次']++;
+                        } else {
+                            activityRanges['20次以上']++;
+                        }
+                    });
+
+                    new Chart(activityCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(activityRanges),
+                            datasets: [{
+                                label: '用户数',
+                                data: Object.values(activityRanges),
+                                backgroundColor: '#646cff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // 热力图
+                const heatmapCtx = document.getElementById('heatmapChart');
+                if (heatmapCtx) {
+                    const dailyActivity = {};
+                    userActivity.forEach(activity => {
+                        if (activity.lastActivity) {
+                            const date = new Date(activity.lastActivity).toISOString().split('T')[0];
+                            dailyActivity[date] = (dailyActivity[date] || 0) + activity.activityCount;
+                        }
+                    });
+
+                    const labels = Object.keys(dailyActivity).sort();
+                    const data = labels.map(date => dailyActivity[date]);
+
+                    new Chart(heatmapCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: '每日活动次数',
+                                data: data,
+                                backgroundColor: 'rgba(100, 108, 255, 0.7)'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+                }
+            }, [users, userActivity]);
+
+            return React.createElement('div', { className: 'App' },
+                React.createElement('h1', null, '照片坐标提取 - 管理系统'),
+                
+                React.createElement('div', { className: 'user-info' },
+                    React.createElement('div', null,
+                        React.createElement('span', { className: 'username' }, `管理员: ${currentUser.username}`),
+                        React.createElement('small', { style: { display: 'block', color: '#999' } }, '拥有所有权限')
+                    ),
+                    React.createElement('div', null,
+                        React.createElement('button', { onClick: onLogout, style: { backgroundColor: '#dc3545' } }, '退出登录')
+                    )
+                ),
+
+                renderAdminNav(),
+                
+                React.createElement('div', { className: 'card' },
+                    renderContent()
+                ),
+
+                React.createElement('footer', null,
+                    React.createElement('p', null, '© 2026 照片坐标提取管理系统')
+                )
+            );
+        }
+
+        // 渲染应用
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
